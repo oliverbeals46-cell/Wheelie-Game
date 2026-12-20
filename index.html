@@ -2290,7 +2290,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__wheelie = { drawVehicle, VEHICLES, get state() { return state; }, get ang() { return ang; }, keys, save };
+window.__wheelie = { jump: m => { x = m * PX_PER_M; }, drawVehicle, VEHICLES, get state() { return state; }, get ang() { return ang; }, keys, save };
 })();
 </script>
 </body>
