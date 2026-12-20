@@ -308,7 +308,7 @@ for (let i = 0; i < COUNT; i++) {
   const speed = type.spd * (0.85 + tier * 0.7 + r() * 0.1) * (real ? 1.08 : 1);
   const power = type.P * (0.96 + r() * 0.08);
   const control = 1.4 + tier * 1.6 + r() * 0.4 + (real ? 0.2 : 0);
-  const balance = type.B + (r() - 0.5) * 0.06;
+  const balance = type.B - 0.22 + (r() - 0.5) * 0.06;
   const rims = ['#d9dde1', '#222', '#f2c230', '#e8262b', '#1f5fbf', '#ff7a00', '#5ec22d', '#9b35d6'];
   VEHICLES.push({ id: i, name, real, type, paint, accent, special, rarity, speed, power, control, balance, price, hue, deco,
     rim: real ? (r() < 0.6 ? '#d9dde1' : '#222') : rims[Math.floor(r() * rims.length)],
@@ -399,7 +399,7 @@ let bike; // current vehicle
 let ang = 0, angVel = 0, x = 0, runCoins = 0, wheelieDist = 0, curWheelie = 0;
 let combo = 0, comboTricks = new Set(), activeTrick = null, popups = [], deadTimer = 0;
 let rider = null, wreck = null, particles = [], t = 0, bestWheelieRun = 0;
-const CRASH_ANGLE = 1.95;
+const CRASH_ANGLE = 1.75;
 
 function tailPoint(T) {
   if (T.kind === 'cab' || T.id === 'bmx' || T.id === 'mtb' || T.id === 'penny') return null;
@@ -479,7 +479,7 @@ function update(dt) {
     }
     if (trickKey !== activeTrick) {
       activeTrick = trickKey;
-      if (trickKey) { popup(TRICKS[trickKey].name + '!', '#7dff7a'); comboTricks.add(trickKey); beep(600, 0.08, 'triangle'); }
+      if (trickKey) { comboTricks.add(trickKey); beep(600, 0.08, 'triangle'); }
     }
     const B = bike.balance + (activeTrick ? TRICKS[activeTrick].dB : 0);
     const G = bike.type.G;
@@ -1472,6 +1472,13 @@ function drawRider(c, v, trick, time) {
   const pose = POSES[trick];
   { let o = { hip, footA, footB, handA, handB, shoulder, head };
     if (pose) { o = pose(T, o); if (o.facing) facing = o.facing; }
+    { // lean into the wheelie: upper body tilts forward relative to the bike so he stays upright
+      const comp = Math.min(1.1, Math.max(0, DRAW_ANGLE) * 0.5), cs = Math.cos(comp), sn = Math.sin(comp);
+      const rot = q => { const dx = q[0] - o.hip[0], dy = q[1] - o.hip[1]; return [o.hip[0] + dx * cs - dy * sn, o.hip[1] + dx * sn + dy * cs]; };
+      const onBar = q => Math.hypot(q[0] - T.bar[0], q[1] - T.bar[1]) < 6;
+      o.shoulder = rot(o.shoulder); o.head = rot(o.head);
+      if (!onBar(o.handA)) o.handA = rot(o.handA); if (!onBar(o.handB)) o.handB = rot(o.handB);
+    }
     if (c === ctx && state === 'ride') o = blendPose(o);
     const reach = (from, to, max) => { const dx = to[0] - from[0], dy = to[1] - from[1], L = Math.hypot(dx, dy); return L <= max ? to : [from[0] + dx / L * max, from[1] + dy / L * max]; };
     o.footA = reach(o.hip, o.footA, legMax); o.footB = reach(o.hip, o.footB, legMax);
@@ -1510,7 +1517,7 @@ function drawRider(c, v, trick, time) {
   c.closePath(); c.fillStyle = RC.shirt; c.fill(); c.strokeStyle = RC.line; c.lineWidth = 1; c.stroke();
   seg(hip, lerp2(hip, shoulder, 0.1), 10, 10, RC.shorts);
   leg(kneeA, footA, false);
-  c.save(); c.translate(head[0], head[1]); c.scale(facing, 1); drawHelmet(c); c.restore();
+  c.save(); c.translate(head[0], head[1]); c.rotate(Math.max(0, DRAW_ANGLE) * 0.6); c.scale(facing, 1); drawHelmet(c); c.restore();
   arm(elbA, handA, false);
 }
 function lerp2(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t)]; }
@@ -1640,7 +1647,9 @@ function riderType(T, f) {
 }
 function bodyWB(v) { return spriteOf(v) ? spriteWB(v) : v.type.wb * (VEH_SCALE[v.type.id] || 1) * DRAWN_SCALE; }
 function vehScale(v) { return spriteOf(v) ? spriteScale(v) : (VEH_SCALE[v.type.id] || 1) * DRAWN_SCALE; }
+let DRAW_ANGLE = 0;
 function drawVehicle(c, v, angle, trick, spin, withRider = true) {
+  DRAW_ANGLE = angle;
   { const sp = spriteOf(v); if (sp) return drawSpriteVehicle(c, v, angle, sp); }
   const f = VEH_SCALE[v.type.id] || 1, g = DRAWN_SCALE;
   {
@@ -1783,8 +1792,8 @@ function drawHUD() {
     txt(Math.round(mph) + '', sx, sy + 26, 22, '#fff', 'center', 3); txt('MPH', sx, sy + 42, 11, '#aaa', 'center', 2); }
   if (curWheelie > 1) txt(`${Math.floor(curWheelie)} m wheelie`, 140, H - 82, 20, '#7dff7a');
   if (combo > 0) txt(`Combo: ${Math.floor(combo)}${comboTricks.size > 1 ? '  x' + (1 + (comboTricks.size - 1) * 0.5) : ''}`, 140, H - 56, 20, '#ffe14a');
-  if (activeTrick) txt(TRICKS[activeTrick].name, W / 2, H * 0.32, 32, '#7dff7a', 'center', 5);
-  if (((scraping && scrapeTime > 0.35) || ang > CRASH_ANGLE - 0.3) && state === 'ride' && Math.floor(t * 8) % 2) txt('TOO FAR BACK!', W / 2, H * 0.4, 30, '#ff5050', 'center', 5);
+  if (activeTrick) txt(TRICKS[activeTrick].name + '!', W / 2, H * 0.40, 34, '#7dff7a', 'center', 5);
+  if (((scraping && scrapeTime > 0.35) || ang > CRASH_ANGLE - 0.3) && state === 'ride' && Math.floor(t * 8) % 2) txt('TOO FAR BACK!', W / 2, H * 0.48, 30, '#ff5050', 'center', 5);
   // popups
   let py = H * 0.22;
   for (const p of popups) {
