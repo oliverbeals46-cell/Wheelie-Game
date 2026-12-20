@@ -89,6 +89,7 @@
       <option value="owned">Owned</option>
       <option value="afford">Can afford</option>
     </select>
+    <input id="codeBox" placeholder="Enter code" style="width:120px"><button class="btn blue" id="redeemBtn">REDEEM</button>
     <span class="coins" id="gCoins"></span>
     <button class="btn" id="closeGarage">RIDE!</button>
   </div>
@@ -1498,12 +1499,21 @@ function drawRider(c, v, trick, time) {
     c.lineTo(a[0] - nx * w0, a[1] - ny * w0); c.arc(a[0], a[1], w0, Math.atan2(-ny, -nx), Math.atan2(-ny, -nx) + Math.PI);
     c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = RC.line; c.lineWidth = 0.9; c.stroke();
   };
+  // limbs: draw ONE outline around the whole limb first, then the colours on top (no circles at the joints)
+  const stroke = (pts, w, col, cap = 'round') => { c.lineCap = cap; c.lineJoin = 'round'; c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.stroke(); };
   const shoe = (foot, far) => { c.save(); c.translate(foot[0], foot[1]); c.scale(facing, 1); poly(c, [[-5, -5], [5, -6], [12, 0], [12, 3], [-5, 3]], far ? RC.shoeD : RC.shoe, RC.line, 0.9); c.restore(); };
-  const leg = (knee, foot, far) => { seg(knee, foot, 4.3, 3.6, far ? RC.skinD : RC.skin); shoe(foot, far); seg(hip, knee, 7.2, 6.6, far ? RC.shortsD : RC.shorts); };
+  const leg = (knee, foot, far) => {
+    const ank = [foot[0] - 1 * facing, foot[1] - 4];
+    stroke([knee, ank], 9.6, RC.line); stroke([hip, knee], 15.6, RC.line);
+    stroke([knee, ank], 7.8, far ? RC.skinD : RC.skin);
+    stroke([hip, lerp2(hip, knee, 1.08)], 13.8, far ? RC.shortsD : RC.shorts);
+    shoe(foot, far);
+  };
   const arm = (elb, hand, far) => {
-    seg(elb, hand, 3.9, 3.6, far ? RC.skinD : RC.skin);
-    seg(lerp2(shoulder, elb, 0.55), elb, 3.9, 3.9, far ? RC.skinD : RC.skin);
-    seg(shoulder, lerp2(shoulder, elb, 0.62), 6, 5.6, far ? RC.shirtD : RC.shirt);
+    const sl = lerp2(shoulder, elb, 0.7);
+    stroke([shoulder, elb, hand], 9.6, RC.line); stroke([shoulder, sl], 13.6, RC.line);
+    stroke([lerp2(shoulder, elb, 0.5), elb, hand], 7.8, far ? RC.skinD : RC.skin);
+    stroke([shoulder, sl], 11.8, far ? RC.shirtD : RC.shirt);
     c.fillStyle = RC.glove; c.beginPath(); c.ellipse(hand[0], hand[1], 4.6, 4, 0, 0, TAU); c.fill(); c.strokeStyle = RC.line; c.lineWidth = 0.8; c.stroke();
   };
   leg(kneeB, footB, true); arm(elbB, handB, true);
@@ -1515,7 +1525,6 @@ function drawRider(c, v, trick, time) {
   c.quadraticCurveTo(shoulder[0] + td[0] * 8, shoulder[1] + td[1] * 8, shoulder[0] + nx * 8, shoulder[1] + ny * 8);
   c.quadraticCurveTo(hip[0] + nx * 13 + td[0] * 13, hip[1] + ny * 13 + td[1] * 13, hip[0] + nx * 10, hip[1] + ny * 10);
   c.closePath(); c.fillStyle = RC.shirt; c.fill(); c.strokeStyle = RC.line; c.lineWidth = 1; c.stroke();
-  seg(hip, lerp2(hip, shoulder, 0.1), 10, 10, RC.shorts);
   leg(kneeA, footA, false);
   c.save(); c.translate(head[0], head[1]); c.rotate(Math.max(0, DRAW_ANGLE) * 0.6); c.scale(facing, 1); drawHelmet(c); c.restore();
   arm(elbA, handA, false);
@@ -1770,7 +1779,7 @@ function drawHUD() {
   // coins
   ctx.fillStyle = '#ffd21f'; ctx.beginPath(); ctx.arc(W - 30, 34, 14, 0, TAU); ctx.fill(); ctx.strokeStyle = '#222'; ctx.lineWidth = 3; ctx.stroke();
   txt('$', W - 30, 40, 16, '#b8860b', 'center', 0);
-  txt(String(save.coins), W - 52, 44, 28, '#ffe14a', 'right');
+  txt(save.infinite ? '∞' : String(save.coins), W - 52, 44, 28, '#ffe14a', 'right');
   txt(bike.name, 16, 34, 18, '#fff');
   // wheelie meter
   const mx = 70, my = H - 70, R = 46;
@@ -1858,7 +1867,7 @@ function filtered() {
 }
 function statBar(label, val) { return `<div class="stat"><span>${label}</span><div class="bar"><i style="width:${clamp(val, 0.05, 1) * 100}%"></i></div></div>`; }
 function renderGarage() {
-  document.getElementById('gCoins').textContent = `$ ${save.coins}`;
+  document.getElementById('gCoins').textContent = save.infinite ? '$ ∞' : `$ ${save.coins}`;
   const list = filtered();
   const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
   page = clamp(page, 0, pages - 1);
@@ -1874,13 +1883,13 @@ function renderGarage() {
       <div class="tp">#${v.id + 1} · ${v.type.name} · <span class="rar" style="color:${rar.col}">${rar.name}${v.special ? ' ' + v.special.toUpperCase() : ''}</span></div>
       ${statBar('Speed', v.speed / 750)}${statBar('Lift', (v.power - 4.5) / 2.2)}${statBar('Control', (v.control - 1.2) / 2.4)}`;
     const b = document.createElement('button');
-    b.className = 'btn' + (eq ? ' gray' : owned ? ' blue' : v.price <= save.coins ? '' : ' gray');
+    b.className = 'btn' + (eq ? ' gray' : owned ? ' blue' : (save.infinite || v.price <= save.coins) ? '' : ' gray');
     b.textContent = eq ? 'RIDING' : owned ? 'EQUIP' : `BUY $${v.price}`;
     b.onclick = () => {
       if (eq) return;
       if (owned) { save.equipped = v.id; persist(); renderGarage(); beep(700, 0.1); return; }
-      if (save.coins >= v.price) {
-        save.coins -= v.price; ownedSet.add(v.id); save.owned = [...ownedSet]; save.equipped = v.id; persist(); renderGarage();
+      if (save.infinite || save.coins >= v.price) {
+        if (!save.infinite) save.coins -= v.price; ownedSet.add(v.id); save.owned = [...ownedSet]; save.equipped = v.id; persist(); renderGarage();
         beep(880, 0.1); setTimeout(() => beep(1320, 0.15), 90);
       } else { beep(150, 0.2, 'sawtooth'); b.textContent = `Need $${v.price - save.coins} more`; }
     };
@@ -1915,6 +1924,18 @@ document.getElementById('garageBtn').onclick = () => { initAudio(); openGarage()
 document.getElementById('garageBtn2').onclick = openGarage;
 document.getElementById('respawnBtn').onclick = respawn;
 document.getElementById('closeGarage').onclick = closeGarage;
+function redeemCode() {
+  const box = document.getElementById('codeBox'), code = box.value.trim().toUpperCase();
+  if (code === 'W') {
+    save.infinite = true; save.coins = 999999999;
+    for (const v of VEHICLES) ownedSet.add(v.id);
+    save.owned = [...ownedSet]; persist();
+    box.value = ''; box.placeholder = 'Everything unlocked!';
+    beep(880, 0.1); setTimeout(() => beep(1320, 0.2), 100); renderGarage();
+  } else { box.value = ''; box.placeholder = 'Wrong code'; beep(150, 0.2, 'sawtooth'); }
+}
+document.getElementById('redeemBtn').onclick = redeemCode;
+document.getElementById('codeBox').addEventListener('keydown', e => { if (e.key === 'Enter') redeemCode(); });
 document.getElementById('prevPage').onclick = () => { page--; renderGarage(); };
 document.getElementById('nextPage').onclick = () => { page++; renderGarage(); };
 document.getElementById('search').oninput = () => { page = 0; renderGarage(); };
