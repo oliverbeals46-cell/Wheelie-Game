@@ -483,31 +483,32 @@ function update(dt) {
     }
     const B = bike.balance + (activeTrick ? TRICKS[activeTrick].dB : 0);
     const G = bike.type.G;
+    let torque;
     if (keys['b']) {
       // auto balance: pops you up and holds you at the balance point
-      const target = B - 0.06;
-      angVel += (14 * (target - ang) - 6 * angVel) * dt;
+      torque = 14 * ((B - 0.06) - ang) - 6 * angVel;
     } else {
-      let torque = -G * Math.sin(B - ang);
+      torque = -G * Math.sin(B - ang);
       if (gas) torque += bike.power;
       if (brake) torque -= 6;
-      if (ang <= 0.001 && torque < 0) torque = 0;
-      angVel += torque * dt;
-      angVel *= Math.max(0, 1 - bike.control * dt);
     }
-    ang += angVel * dt;
-    // fender scrape: tail drags on the road and throws sparks
-    if (scrapeAng && ang >= scrapeAng && !(angVel > 1.6 && !scraping)) {
-      ang = scrapeAng; if (angVel > 0) angVel = 0;
+    // fender scrape: the tail touches the road and acts like a soft cushion that gives out
+    const over = scrapeAng ? ang - scrapeAng : -1;
+    if (over > 0) {
       if (!scraping) { popup('FENDER SCRAPE!', '#ffb21f', true); beep(220, 0.15, 'sawtooth', 0.08); }
-      scraping = true;
-      if (gas) scrapeTime += dt; else scrapeTime = Math.max(0, scrapeTime - dt * 0.5);
+      scraping = true; scrapeTime += dt;
+      const give = Math.max(0, 1 - scrapeTime / 1.6);          // the longer you sit on it, the weaker it holds
+      torque += -22 * give * over - (angVel > 0 ? 5 * give * angVel : 0);
       combo += 35 * dt; comboTricks.add('scrape');
       const tp = spriteTail(bike) || tailPoint(bike.type), ca = Math.cos(ang), sa = Math.sin(ang);
       const tx = tp[0] * ca + tp[1] * sa, ty = -bike.type.rR + (-tp[0] * sa + tp[1] * ca);
       for (let i = 0; i < 4; i++) particles.push({ x: tx, y: Math.min(0, ty), vx: -120 - Math.random() * 260, vy: -60 - Math.random() * 180, life: 0.25 + Math.random() * 0.3, c: Math.random() < 0.5 ? '#ffe14a' : '#ff8a00', s: 1.4 + Math.random() * 1.4 });
-      if (scrapeTime > 0.8) { popup('Too far back!', '#ff5050', true); scraping = false; scrapeAng = null; angVel = 3; }
-    } else { scraping = false; scrapeTime = Math.max(0, scrapeTime - dt); }
+      if (over > 0.24) { popup('Too far back!', '#ff5050', true); crash(); return; }
+    } else { scraping = false; scrapeTime = Math.max(0, scrapeTime - dt * 2); }
+    if (ang <= 0.001 && torque < 0) torque = 0;
+    angVel += torque * dt;
+    if (!keys['b']) angVel *= Math.max(0, 1 - bike.control * dt);
+    ang += angVel * dt;
     // 12 O'Clock bonus: hold right at the balance point
     if (Math.abs(ang - B) < 0.1) { twelveTimer += dt; if (twelveTimer > 1.2) { twelveTimer = -1.5; combo += 60; comboTricks.add('12'); popup("12 O'CLOCK! +60", '#ffe14a', true); beep(990, 0.1, 'triangle'); } }
     else if (twelveTimer > 0) twelveTimer = 0;
@@ -1430,89 +1431,88 @@ function drawBody(c, v, spin) {
   else drawBodyOld(c, v, spin);
 }
 
+// ===== The rider from the Sur-Ron photos (same helmet, colours and proportions everywhere) =====
+const PHOTO_HELMET = Object.assign(new Image(), { src: "data:image/png;base64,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" });
+const HELMET_INFO = { w: 98, h: 90, cx: 48, cy: 43 };
+const RU = 0.278;                 // photo pixels -> game units (matches the rider on the photo bikes)
+const RIDER = { torso: 30, neck: [6, -13], upper: 17, fore: 19, thigh: 23, shin: 28 };
+const RC = { shirt: '#afafaf', shirtD: '#8a8a8a', skin: '#d89856', skinD: '#ad7741', shorts: '#333333', shortsD: '#262626', shoe: '#636363', shoeD: '#4a4a4a', glove: '#383838', line: '#111' };
 function drawHelmet(c) {
-  // MX-style full face: rounded dome, pointed chin bar, small rear spoiler, dark red visor
-  c.beginPath();
-  c.moveTo(-10, 8); c.bezierCurveTo(-15, 0, -13, -11, -4, -13); c.bezierCurveTo(5, -15, 12, -10, 13, -3);
-  c.lineTo(14, 4); c.lineTo(12, 7); c.lineTo(15, 14); c.lineTo(5, 12); c.lineTo(-3, 11); c.closePath();
-  const hg = c.createLinearGradient(-10, -14, 8, 12); hg.addColorStop(0, '#3a3a3a'); hg.addColorStop(0.5, '#1d1d1d'); hg.addColorStop(1, '#101010');
-  c.fillStyle = hg; c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1.1; c.stroke();
-  poly(c, [[-13, -3], [-17, -1], [-12, 3]], '#262626', '#000', 0.8);
-  c.beginPath(); c.moveTo(-6, -12); c.quadraticCurveTo(3, -16, 10, -11); c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 1.2; c.stroke();
-  const g = c.createLinearGradient(5, -6, 13, 5); g.addColorStop(0, '#d0505a'); g.addColorStop(1, '#4a0b14');
-  c.beginPath(); c.moveTo(3.5, -5.5); c.quadraticCurveTo(11, -8, 13.6, -3); c.lineTo(13, 4.5); c.quadraticCurveTo(7, 6.5, 3.5, 4); c.quadraticCurveTo(2, -1, 3.5, -5.5); c.closePath();
-  c.fillStyle = g; c.fill(); c.lineWidth = 2; c.strokeStyle = '#000'; c.stroke();
-  c.fillStyle = 'rgba(255,255,255,0.4)'; c.beginPath(); c.ellipse(7, -3, 2, 1, -0.2, 0, TAU); c.fill();
-  line(c, [[-6, 10], [6, 10.5]], 0.8, '#333');
+  if (PHOTO_HELMET.complete && PHOTO_HELMET.naturalWidth) {
+    c.save(); c.scale(RU, RU); c.drawImage(PHOTO_HELMET, -HELMET_INFO.cx, -HELMET_INFO.cy); c.restore();
+  } else { c.fillStyle = '#232323'; c.beginPath(); c.arc(0, 0, 12, 0, TAU); c.fill(); }
 }
 function drawRider(c, v, trick, time) {
   const T = v.type;
   if (T.kind === 'cab') {
     const h = T.head;
-    c.save(); c.translate(h[0], h[1] + 14);
-    c.fillStyle = '#8e8e8e'; c.beginPath(); c.ellipse(-2, 8, 8, 5, 0, Math.PI, 0); c.fill();
-    if (trick) { const wave = Math.sin(time * 14) * 6; line(c, [[6, 2], [16, -10], [20 + wave * 0.3, -24 + wave]], 5, '#d99a5b'); c.fillStyle = '#151515'; c.beginPath(); c.arc(20 + wave * 0.3, -26 + wave, 3.4, 0, TAU); c.fill(); }
-    c.translate(1, -12); c.scale(1.18, 1.18); drawHelmet(c); c.restore();
+    c.save(); c.translate(h[0], h[1] + 6);
+    c.fillStyle = RC.shirtD; c.beginPath(); c.ellipse(-2, 10, 9, 6, 0, Math.PI, 0); c.fill();
+    if (trick) { const wave = Math.sin(time * 14) * 6; line(c, [[6, 4], [16, -8], [20 + wave * 0.3, -22 + wave]], 6, RC.skin); c.fillStyle = RC.glove; c.beginPath(); c.arc(20 + wave * 0.3, -24 + wave, 4, 0, TAU); c.fill(); }
+    c.translate(2, -10); drawHelmet(c); c.restore();
     return;
   }
-  const shirt = '#b4b4b4', shirtD = '#8e8e8e', shorts = '#373737', skin = '#d99a5b', skinD = '#b37a44', shoe = '#5e5e5e';
-  let hip = T.kind === 'stand' ? [T.peg[0] - 1, T.peg[1] - 34] : [T.seat[0] + 2, T.seat[1] - 6];
+  const R = RIDER, legMax = R.thigh + R.shin - 1, armMax = R.upper + R.fore - 1;
+  let hip = T.kind === 'stand' ? [T.peg[0] - 2, T.peg[1] - legMax * 0.88] : [T.seat[0] + 2, T.seat[1] - 6];
   let footA = [T.peg[0], T.peg[1] - 1], footB = [T.peg[0] - 3, T.peg[1]];
   let handA = [T.bar[0] - 1, T.bar[1]], handB = [T.bar[0] - 4, T.bar[1] + 1];
-  const sit = T.kind === 'sit';
-  // upright, slight forward lean like a real rider
-  let dir = sit ? [0.05, -1] : [0.28, -1];
+  let dir = T.kind === 'sit' ? [0.08, -1] : [0.3, -1];
   let dl = Math.hypot(dir[0], dir[1]); dir = [dir[0] / dl, dir[1] / dl];
-  let shoulder = [hip[0] + dir[0] * 32, hip[1] + dir[1] * 32];
-  let head = [shoulder[0] + 3, shoulder[1] - 17];
+  let shoulder = [hip[0] + dir[0] * R.torso, hip[1] + dir[1] * R.torso];
+  // lean forward so the hands always reach the bars
+  { const dx = handA[0] - shoulder[0], dy = handA[1] - shoulder[1], L = Math.hypot(dx, dy);
+    if (L > armMax * 0.92) { const want = L - armMax * 0.92; const ang0 = Math.atan2(shoulder[1] - hip[1], shoulder[0] - hip[0]);
+      // rotate the torso toward the bars about the hip
+      let best = shoulder, bestL = L;
+      for (let a = -1.2; a <= 1.2; a += 0.05) { const sx2 = hip[0] + Math.cos(ang0 + a) * R.torso, sy2 = hip[1] + Math.sin(ang0 + a) * R.torso; const l2 = Math.hypot(handA[0] - sx2, handA[1] - sy2); if (l2 < bestL && sy2 < hip[1]) { bestL = l2; best = [sx2, sy2]; } if (l2 <= armMax * 0.92 && Math.abs(a) < Math.abs(Math.atan2(best[1] - hip[1], best[0] - hip[0]) - ang0) + 0.001) { best = [sx2, sy2]; bestL = l2; break; } }
+      shoulder = best; } }
+  let td = [shoulder[0] - hip[0], shoulder[1] - hip[1]]; const tl = Math.hypot(td[0], td[1]); td = [td[0] / tl, td[1] / tl];
+  let head = [shoulder[0] + R.neck[0], shoulder[1] + R.neck[1]];
   let facing = 1;
   const pose = POSES[trick];
   { let o = { hip, footA, footB, handA, handB, shoulder, head };
     if (pose) { o = pose(T, o); if (o.facing) facing = o.facing; }
     if (c === ctx && state === 'ride') o = blendPose(o);
     const reach = (from, to, max) => { const dx = to[0] - from[0], dy = to[1] - from[1], L = Math.hypot(dx, dy); return L <= max ? to : [from[0] + dx / L * max, from[1] + dy / L * max]; };
-    o.footA = reach(o.hip, o.footA, 37); o.footB = reach(o.hip, o.footB, 37);
-    o.handA = reach(o.shoulder, o.handA, 30); o.handB = reach(o.shoulder, o.handB, 30);
+    o.footA = reach(o.hip, o.footA, legMax); o.footB = reach(o.hip, o.footB, legMax);
+    o.handA = reach(o.shoulder, o.handA, armMax); o.handB = reach(o.shoulder, o.handB, armMax);
     ({ hip, footA, footB, handA, handB, shoulder, head } = o); }
-  const bend = (a, b, k, half) => { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; const o = Math.sqrt(Math.max(0, half * half - (L / 2) * (L / 2))) * k; return [mx + (dy / L) * o, my - (dx / L) * o]; };
-  const kneeA = bend(hip, footA, 1, 19.5), kneeB = bend(hip, footB, 1, 19.5);
-  const elbA = bend(shoulder, handA, -1, 16), elbB = bend(shoulder, handB, -1, 16);
-  const seg = (a, b, w0, w1, col) => { // tapered limb segment with outline
+  td = [shoulder[0] - hip[0], shoulder[1] - hip[1]]; { const l = Math.hypot(td[0], td[1]) || 1; td = [td[0] / l, td[1] / l]; }
+  // two-bone joint
+  const joint = (a, b, l1, l2, k) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.min(Math.hypot(dx, dy), l1 + l2 - 0.01) || 1;
+    const ca = (l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), an = Math.acos(Math.max(-1, Math.min(1, ca))), base = Math.atan2(dy, dx) + an * k;
+    return [a[0] + Math.cos(base) * l1, a[1] + Math.sin(base) * l1]; };
+  const kneeA = joint(hip, footA, R.thigh, R.shin, -1 * facing), kneeB = joint(hip, footB, R.thigh, R.shin, -1 * facing);
+  const elbA = joint(shoulder, handA, R.upper, R.fore, 1 * facing), elbB = joint(shoulder, handB, R.upper, R.fore, 1 * facing);
+  const seg = (a, b, w0, w1, col) => {
     const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
     c.beginPath(); c.moveTo(a[0] + nx * w0, a[1] + ny * w0); c.lineTo(b[0] + nx * w1, b[1] + ny * w1);
     c.arc(b[0], b[1], w1, Math.atan2(ny, nx), Math.atan2(ny, nx) + Math.PI);
     c.lineTo(a[0] - nx * w0, a[1] - ny * w0); c.arc(a[0], a[1], w0, Math.atan2(-ny, -nx), Math.atan2(-ny, -nx) + Math.PI);
-    c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = '#141414'; c.lineWidth = 0.9; c.stroke();
+    c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = RC.line; c.lineWidth = 0.9; c.stroke();
   };
-  const leg = (knee, foot, far) => {
-    seg(knee, foot, 4.2, 3.2, far ? skinD : skin);
-    seg(hip, knee, 8, 6.4, far ? '#262626' : shorts);
-    c.save(); c.translate(foot[0], foot[1]); poly(c, [[-4, -3.5], [4, -4], [9, 0], [9, 2.2], [-4.5, 2.2]], far ? '#3f3f3f' : shoe, '#111', 0.9);
-    c.fillStyle = far ? '#555' : '#ddd'; c.fillRect(-4.5, 1, 13.5, 1.2); c.restore();
-  };
+  const shoe = (foot, far) => { c.save(); c.translate(foot[0], foot[1]); c.scale(facing, 1); poly(c, [[-5, -5], [5, -6], [12, 0], [12, 3], [-5, 3]], far ? RC.shoeD : RC.shoe, RC.line, 0.9); c.restore(); };
+  const leg = (knee, foot, far) => { seg(knee, foot, 4.3, 3.6, far ? RC.skinD : RC.skin); shoe(foot, far); seg(hip, knee, 7.2, 6.6, far ? RC.shortsD : RC.shorts); };
   const arm = (elb, hand, far) => {
-    seg(lerp2(elb, shoulder, 0.25), hand, 3.5, 2.9, far ? skinD : skin);
-    seg(shoulder, lerp2(shoulder, elb, 0.62), 6.2, 5.3, far ? shirtD : shirt);
-    c.fillStyle = '#151515'; c.beginPath(); c.ellipse(hand[0], hand[1], 3.4, 3, 0, 0, TAU); c.fill();
+    seg(elb, hand, 3.9, 3.6, far ? RC.skinD : RC.skin);
+    seg(lerp2(shoulder, elb, 0.55), elb, 3.9, 3.9, far ? RC.skinD : RC.skin);
+    seg(shoulder, lerp2(shoulder, elb, 0.62), 6, 5.6, far ? RC.shirtD : RC.shirt);
+    c.fillStyle = RC.glove; c.beginPath(); c.ellipse(hand[0], hand[1], 4.6, 4, 0, 0, TAU); c.fill(); c.strokeStyle = RC.line; c.lineWidth = 0.8; c.stroke();
   };
   leg(kneeB, footB, true); arm(elbB, handB, true);
-  // torso: rounded t-shirt
-  const nx = -dir[1], ny = dir[0];
+  // torso: rounded grey tee, like the photo
+  const nx = -td[1] * facing, ny = td[0] * facing;
   c.beginPath();
-  c.moveTo(hip[0] - nx * 10.5, hip[1] - ny * 10.5);
-  c.quadraticCurveTo(hip[0] - nx * 15 + dir[0] * 18, hip[1] - ny * 15 + dir[1] * 18, shoulder[0] - nx * 10, shoulder[1] - ny * 10);
-  c.quadraticCurveTo(shoulder[0] + dir[0] * 8, shoulder[1] + dir[1] * 8, shoulder[0] + nx * 8, shoulder[1] + ny * 8);
-  c.quadraticCurveTo(hip[0] + nx * 14 + dir[0] * 13, hip[1] + ny * 14 + dir[1] * 13, hip[0] + nx * 10.5, hip[1] + ny * 10.5);
-  c.closePath(); c.fillStyle = shirt; c.fill(); c.strokeStyle = '#141414'; c.lineWidth = 1; c.stroke();
-  line(c, [[hip[0] - nx * 5 + dir[0] * 4, hip[1] - ny * 5 + dir[1] * 4], [shoulder[0] - nx * 5, shoulder[1] - ny * 5]], 0.7, 'rgba(0,0,0,0.25)');
-  seg(hip, lerp2(hip, shoulder, 0.08), 8.5, 8.5, shorts);
+  c.moveTo(hip[0] - nx * 10, hip[1] - ny * 10);
+  c.quadraticCurveTo(hip[0] - nx * 14 + td[0] * 16, hip[1] - ny * 14 + td[1] * 16, shoulder[0] - nx * 9, shoulder[1] - ny * 9);
+  c.quadraticCurveTo(shoulder[0] + td[0] * 8, shoulder[1] + td[1] * 8, shoulder[0] + nx * 8, shoulder[1] + ny * 8);
+  c.quadraticCurveTo(hip[0] + nx * 13 + td[0] * 13, hip[1] + ny * 13 + td[1] * 13, hip[0] + nx * 10, hip[1] + ny * 10);
+  c.closePath(); c.fillStyle = RC.shirt; c.fill(); c.strokeStyle = RC.line; c.lineWidth = 1; c.stroke();
+  seg(hip, lerp2(hip, shoulder, 0.1), 10, 10, RC.shorts);
   leg(kneeA, footA, false);
-  // neck + helmet
-  seg(shoulder, head, 2.5, 2.5, skinD);
-  c.save(); c.translate(head[0], head[1]); c.scale(facing * 1.18, 1.18); drawHelmet(c); c.restore();
+  c.save(); c.translate(head[0], head[1]); c.scale(facing, 1); drawHelmet(c); c.restore();
   arm(elbA, handA, false);
 }
-
 function lerp2(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t)]; }
 function shade(col) { return col.replace(/(\d+)%\)$/, (m, l) => Math.max(15, l - 15) + '%)'); }
 const POSES = {
@@ -1619,7 +1619,7 @@ function spriteTail(v) { const sp = spriteOf(v); if (!sp) return null; const s =
 
 // bigger vehicles so the rider is always the same size as on the bikes
 const VEH_SCALE = { bmx: 1.35, mtb: 1.2, scooter: 1.5, penny: 1.2, wheelchair: 1.35, kart: 1.5, mower: 1.45, cart: 1.6, couch: 1.45, toilet: 1.6, car: 1.5, muscle: 1.5, truck: 1.15, monster: 1.0, tractor: 1.05, bus: 0.95, golfcart: 1.5, icecream: 1.35, bathtub: 1.5, officechair: 1.6, hotdog: 1.4, banana: 1.4, piano: 1.4, bed: 1.4, fridge: 1.3, trashcan: 1.5, duck: 1.5, shark: 1.4, rocket: 1.4, cow: 1.4, skateboard: 1.5, lawnchair: 1.6, pizza: 1.4, wagon: 1.6, dino: 1.4, quad: 1.3 };
-const DRAWN_SCALE = 1.65; // drawn rider + vehicle size, matched to the rider on the photo bikes
+const DRAWN_SCALE = 1.0; // drawn rider + vehicle size, matched to the rider on the photo bikes
 const SCALED_TYPES = new Map();
 // parts drawn in front of the rider (so he sits inside, not on top)
 const FRONT_LAYER = {
