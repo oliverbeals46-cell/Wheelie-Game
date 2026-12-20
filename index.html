@@ -55,15 +55,15 @@
     <div class="keys">
       <div><b>Space</b> / <b>↑</b></div><div>Hold to wheelie (gas)</div>
       <div><b>↓</b> / <b>Shift</b></div><div>Brake (brings the front down)</div>
-      <div><b>A</b></div><div>No Hander</div>
-      <div><b>S</b></div><div>Superman</div>
-      <div><b>D</b></div><div>Seat Stand</div>
-      <div><b>F</b></div><div>One Footer</div>
-      <div><b>W</b></div><div>Kiss the Bars</div>
-      <div><b>E</b></div><div>Can-Can</div>
+      <div><b>→</b> / <b>←</b></div><div>Go faster / slow down</div>
+      <div><b>B</b></div><div>Auto balance (pops you up and holds it)</div>
+      <div><b>C</b></div><div>AUTO COMBO (chains every trick)</div>
+      <div><b>A</b> No Hander · <b>S</b> Superman</div><div><b>D</b> Seat Stander · <b>F</b> Knee Knocker</div>
+      <div><b>W</b> Kiss of Death · <b>E</b> Can-Can</div><div><b>Q</b> Cross-Up · <b>R</b> Highchair</div>
+      <div><b>Z</b> Side Saddle · <b>X</b> Switchback</div><div><b>V</b> Christ · <b>T</b> Peg Stand</div>
       <div><b>G</b></div><div>Garage</div>
     </div>
-    <p style="font-size:14px">Tricks build a combo. Land the front wheel to cash it in. Crash and you lose it!</p>
+    <p style="font-size:14px">Tricks build a combo. Hold it at 12 o'clock for a bonus. Land the front wheel to cash in. Crash and you lose it!</p>
     <button class="btn" id="playBtn">PLAY</button>
     <button class="btn orange" id="garageBtn">GARAGE</button>
   </div>
@@ -115,7 +115,8 @@ const PX_PER_M = 20;
 const TYPES = [
   { id: 'bmx', name: 'BMX', rR: 17, rF: 17, wb: 58, P: 5.0, G: 3.4, B: 1.32, spd: 300, kind: 'bike', seat: [16, -32], bar: [50, -44], peg: [27, -4] },
   { id: 'mtb', name: 'Mountain Bike', rR: 20, rF: 20, wb: 66, P: 5.0, G: 3.5, B: 1.30, spd: 320, kind: 'bike', seat: [18, -40], bar: [56, -48], peg: [30, -4] },
-  { id: 'dirt', name: 'Dirt Bike', rR: 22, rF: 22, wb: 74, P: 5.6, G: 3.9, B: 1.28, spd: 390, kind: 'moto', seat: [22, -38], bar: [56, -54], peg: [30, -8] },
+  { id: 'dirt', name: 'Dirt Bike', rR: 22, rF: 22, wb: 74, P: 5.6, G: 3.9, B: 1.28, spd: 390, kind: 'moto', seat: [20, -48], bar: [56, -66], peg: [32, -8] },
+  { id: 'ebike', name: 'Electric Dirt Bike', rR: 20, rF: 20, wb: 70, P: 5.8, G: 3.9, B: 1.30, spd: 410, kind: 'moto', seat: [16, -44], bar: [54, -62], peg: [30, -8] },
   { id: 'sport', name: 'Sport Bike', rR: 20, rF: 20, wb: 80, P: 5.8, G: 4.1, B: 1.25, spd: 460, kind: 'moto', seat: [20, -36], bar: [60, -40], peg: [30, -10] },
   { id: 'chopper', name: 'Chopper', rR: 21, rF: 19, wb: 100, P: 5.6, G: 4.0, B: 1.20, spd: 370, kind: 'moto', seat: [26, -28], bar: [70, -60], peg: [52, -10] },
   { id: 'minimoto', name: 'Mini Moto', rR: 12, rF: 12, wb: 46, P: 5.0, G: 3.4, B: 1.34, spd: 270, kind: 'moto', seat: [12, -26], bar: [36, -36], peg: [20, -4] },
@@ -134,6 +135,26 @@ const TYPES = [
   { id: 'monster', name: 'Monster Truck', rR: 36, rF: 36, wb: 112, P: 6.2, G: 4.4, B: 1.15, spd: 420, kind: 'cab', head: [58, -84] },
   { id: 'tractor', name: 'Tractor', rR: 32, rF: 16, wb: 80, P: 5.6, G: 4.0, B: 1.20, spd: 260, kind: 'cab', head: [6, -74] },
   { id: 'bus', name: 'School Bus', rR: 20, rF: 20, wb: 170, P: 6.4, G: 4.6, B: 1.05, spd: 340, kind: 'cab', head: [178, -72] },
+  // ----- stupid stuff -----
+  { id: 'bathtub', name: 'Bathtub', rR: 7, rF: 7, wb: 72, P: 5.0, G: 3.6, B: 1.24, spd: 260, kind: 'sit', seat: [24, -22], bar: [50, -36], peg: [64, -30] },
+  { id: 'officechair', name: 'Office Chair', rR: 6, rF: 6, wb: 34, P: 4.9, G: 3.4, B: 1.32, spd: 240, kind: 'sit', seat: [14, -40], bar: [26, -40], peg: [44, -8] },
+  { id: 'hotdog', name: 'Hot Dog', rR: 8, rF: 8, wb: 92, P: 5.1, G: 3.7, B: 1.22, spd: 290, kind: 'sit', seat: [38, -40], bar: [66, -38], peg: [62, -26] },
+  { id: 'banana', name: 'Banana', rR: 8, rF: 8, wb: 80, P: 5.0, G: 3.6, B: 1.26, spd: 280, kind: 'sit', seat: [34, -40], bar: [60, -44], peg: [56, -26] },
+  { id: 'piano', name: 'Grand Piano', rR: 7, rF: 7, wb: 80, P: 5.4, G: 3.9, B: 1.18, spd: 250, kind: 'sit', seat: [-4, -30], bar: [10, -44], peg: [10, -6] },
+  { id: 'bed', name: 'Bed', rR: 6, rF: 6, wb: 96, P: 5.2, G: 3.8, B: 1.20, spd: 260, kind: 'sit', seat: [16, -34], bar: [50, -36], peg: [70, -30] },
+  { id: 'fridge', name: 'Fridge', rR: 6, rF: 6, wb: 40, P: 5.2, G: 3.7, B: 1.26, spd: 250, kind: 'sit', seat: [16, -96], bar: [34, -92], peg: [40, -82] },
+  { id: 'trashcan', name: 'Trash Can', rR: 8, rF: 6, wb: 36, P: 5.0, G: 3.5, B: 1.30, spd: 250, kind: 'sit', seat: [16, -38], bar: [34, -52], peg: [36, -52] },
+  { id: 'duck', name: 'Rubber Duck', rR: 8, rF: 8, wb: 64, P: 5.0, G: 3.6, B: 1.26, spd: 270, kind: 'sit', seat: [20, -46], bar: [48, -60], peg: [44, -30] },
+  { id: 'shark', name: 'Shark', rR: 9, rF: 9, wb: 104, P: 5.4, G: 3.9, B: 1.20, spd: 340, kind: 'sit', seat: [42, -48], bar: [62, -60], peg: [56, -30] },
+  { id: 'rocket', name: 'Rocket', rR: 8, rF: 8, wb: 104, P: 6.0, G: 4.2, B: 1.18, spd: 520, kind: 'sit', seat: [36, -44], bar: [62, -46], peg: [62, -30] },
+  { id: 'cow', name: 'Cow', rR: 9, rF: 9, wb: 70, P: 5.2, G: 3.8, B: 1.24, spd: 280, kind: 'bike', seat: [28, -58], bar: [70, -66], peg: [38, -30] },
+  { id: 'skateboard', name: 'Skateboard', rR: 5, rF: 5, wb: 42, P: 4.8, G: 3.3, B: 1.36, spd: 260, kind: 'stand', seat: null, bar: [26, -50], peg: [20, -12] },
+  { id: 'lawnchair', name: 'Lawn Chair', rR: 6, rF: 6, wb: 40, P: 4.9, G: 3.4, B: 1.30, spd: 240, kind: 'sit', seat: [14, -22], bar: [28, -26], peg: [50, -6] },
+  { id: 'golfcart', name: 'Golf Cart', rR: 10, rF: 10, wb: 70, P: 5.2, G: 3.8, B: 1.22, spd: 270, kind: 'cab', head: [30, -46] },
+  { id: 'icecream', name: 'Ice Cream Truck', rR: 18, rF: 18, wb: 120, P: 6.0, G: 4.4, B: 1.10, spd: 330, kind: 'cab', head: [134, -60] },
+  { id: 'wagon', name: 'Red Wagon', rR: 8, rF: 8, wb: 54, P: 4.9, G: 3.4, B: 1.30, spd: 240, kind: 'sit', seat: [20, -20], bar: [50, -22], peg: [50, -18] },
+  { id: 'dino', name: 'Dinosaur', rR: 9, rF: 9, wb: 80, P: 5.4, G: 3.9, B: 1.20, spd: 320, kind: 'bike', seat: [30, -62], bar: [70, -76], peg: [40, -32] },
+  { id: 'pizza', name: 'Pizza Slice', rR: 7, rF: 7, wb: 84, P: 5.0, G: 3.6, B: 1.26, spd: 280, kind: 'sit', seat: [24, -32], bar: [50, -34], peg: [56, -20] },
 ];
 const TYPE_BY_ID = Object.fromEntries(TYPES.map(t => [t.id, t]));
 
@@ -144,32 +165,155 @@ const SUFFIX = ['', ' II', ' III', ' IV', ' X'];
 const RARITY = [
   { name: 'Common', col: '#777' }, { name: 'Rare', col: '#2c7be5' }, { name: 'Epic', col: '#9b35d6' },
   { name: 'Legendary', col: '#ff8a00' }, { name: 'MYTHIC', col: '#e8262b' }];
+// Real bikes & vehicles: [name, type, paint, accent, price]
+const REAL = [
+  ['Sur-Ron Light Bee X', 'ebike', '#3a3d42', '#9aa3ad', 400],
+  ['Sur-Ron Light Bee S', 'ebike', '#e9ecef', '#2b2f33', 450],
+  ['Sur-Ron Light Bee X (Blue)', 'ebike', '#1f5fbf', '#e9ecef', 500],
+  ['Sur-Ron Light Bee X (Green)', 'ebike', '#4caf3a', '#222', 550],
+  ['Talaria Sting', 'ebike', '#2b2b2b', '#ff7a00', 600],
+  ['Talaria Sting R MX4', 'ebike', '#e6e6e6', '#ff7a00', 800],
+  ['Talaria Sting (Red)', 'ebike', '#c8102e', '#222', 900],
+  ['Talaria XXX', 'ebike', '#1e1e1e', '#41c0ff', 1000],
+  ['Sur-Ron Storm Bee', 'ebike', '#4a4f55', '#ffcc00', 1500],
+  ['Sur-Ron Ultra Bee', 'ebike', '#2d2f33', '#e8262b', 2000],
+  ['Talaria MX5 Pro', 'ebike', '#ff7a00', '#1e1e1e', 2200],
+  ['Talaria Komodo', 'ebike', '#556b2f', '#d9c89e', 2600],
+  ['E Ride Pro-SS', 'ebike', '#111', '#1ed760', 1800],
+  ['Segway X260', 'ebike', '#cfd4d9', '#111', 1200],
+  ['Mongoose Legion', 'bmx', '#e8262b', '#222', 150],
+  ['Haro Downtown', 'bmx', '#111', '#f2c230', 200],
+  ['GT Performer', 'bmx', '#d6dadf', '#1f5fbf', 250],
+  ['Kink Curb', 'bmx', '#2e8b57', '#111', 300],
+  ['Trek Marlin 7', 'mtb', '#1b3a6b', '#e8262b', 350],
+  ['Specialized Rockhopper', 'mtb', '#c8102e', '#111', 400],
+  ['Santa Cruz Hightower', 'mtb', '#f2c230', '#111', 900],
+  ['Honda Grom', 'minimoto', '#c8102e', '#fff', 700],
+  ['Kawasaki Z125', 'minimoto', '#5ec22d', '#111', 750],
+  ['Honda CRF50', 'minimoto', '#c8102e', '#fff', 500],
+  ['Yamaha PW50', 'minimoto', '#1f4fbf', '#fff', 500],
+  ['KTM 450 SX-F', 'dirt', '#ff6600', '#1b2a52', 3000],
+  ['Honda CRF450R', 'dirt', '#d10000', '#fff', 3000],
+  ['Yamaha YZ250F', 'dirt', '#1f4fbf', '#fff', 2800],
+  ['Kawasaki KX450', 'dirt', '#5ec22d', '#111', 3000],
+  ['Suzuki RM-Z450', 'dirt', '#f2d500', '#1f4fbf', 3000],
+  ['Husqvarna FC 450', 'dirt', '#fff', '#1b3a8a', 3200],
+  ['GasGas MC 250F', 'dirt', '#d10000', '#111', 2800],
+  ['Kawasaki Ninja ZX-10R', 'sport', '#5ec22d', '#111', 6000],
+  ['Yamaha R1', 'sport', '#1f4fbf', '#fff', 6000],
+  ['Honda CBR1000RR', 'sport', '#d10000', '#fff', 6000],
+  ['Ducati Panigale V4', 'sport', '#c8102e', '#111', 8000],
+  ['Suzuki GSX-R1000', 'sport', '#1f5fbf', '#fff', 6000],
+  ['BMW S1000RR', 'sport', '#fff', '#1f5fbf', 7500],
+  ['Harley-Davidson Fat Boy', 'chopper', '#222', '#c0c6cc', 7000],
+  ['Indian Chief', 'chopper', '#7a1020', '#c0c6cc', 7000],
+  ['Yamaha Raptor 700', 'quad', '#1f4fbf', '#fff', 4000],
+  ['Razor A5 Lux', 'scooter', '#d6dadf', '#e8262b', 100],
+  ['Honda Civic', 'car', '#d6dadf', '#222', 9000],
+  ['Toyota Corolla', 'car', '#c8102e', '#222', 9000],
+  ['Ford Mustang GT', 'muscle', '#1f4fbf', '#fff', 15000],
+  ['Dodge Challenger', 'muscle', '#ff6600', '#111', 15000],
+  ['Ford F-150', 'truck', '#222', '#c0c6cc', 14000],
+  ['Chevy Silverado', 'truck', '#c8102e', '#c0c6cc', 14000],
+  ['John Deere Tractor', 'tractor', '#367c2b', '#ffde00', 8000],
+  ['Sur-Ron Light Bee X (Pink)', 'ebike', '#ff5fa2', '#222', 650],
+  ['Sur-Ron Light Bee X (Orange)', 'ebike', '#ff7a00', '#222', 650],
+  ['Talaria Sting (Blue)', 'ebike', '#1f5fbf', '#ff7a00', 950],
+  ['Talaria Sting (Camo)', 'ebike', '#5b6b3a', '#c9b98a', 1100],
+  ['Stark Varg', 'ebike', '#fff', '#111', 3500],
+  ['Cake Kalk', 'ebike', '#f0f0f0', '#ff4d00', 3000],
+  ['KTM Freeride E', 'ebike', '#ff6600', '#fff', 3200],
+  ['Haro Lineage', 'bmx', '#1a1a1a', '#c0c6cc', 220],
+  ['Sunday Blueprint', 'bmx', '#5a2ca0', '#111', 260],
+  ['Fit Bike Co. Series One', 'bmx', '#f2f2f2', '#e8262b', 280],
+  ['WeThePeople Nova', 'bmx', '#00a3a3', '#111', 320],
+  ['Cannondale Trail', 'mtb', '#2a7d2e', '#fff', 380],
+  ['Giant Talon', 'mtb', '#111', '#1f9be0', 420],
+  ['Yeti SB140', 'mtb', '#26c6c6', '#111', 1200],
+  ['Honda Monkey', 'minimoto', '#e8d400', '#fff', 800],
+  ['Coleman CT200U Mini Bike', 'minimoto', '#e8262b', '#111', 450],
+  ['KTM 50 SX', 'minimoto', '#ff6600', '#1b2a52', 650],
+  ['KTM 300 XC', 'dirt', '#ff6600', '#fff', 3400],
+  ['Honda CRF250R', 'dirt', '#d10000', '#1f2a52', 2600],
+  ['Yamaha YZ125', 'dirt', '#1f4fbf', '#f2f2f2', 2400],
+  ['Beta RR 300', 'dirt', '#e8262b', '#1f4fbf', 3100],
+  ['Sherco 300 SE', 'dirt', '#1f4fbf', '#ffde00', 3100],
+  ['Triumph TF 250-X', 'dirt', '#d10000', '#111', 3300],
+  ['Aprilia RSV4', 'sport', '#222', '#d10000', 7500],
+  ['KTM 1290 Super Duke R', 'sport', '#ff6600', '#111', 7000],
+  ['Kawasaki H2', 'sport', '#2b2f33', '#c0c6cc', 12000],
+  ['MV Agusta F3', 'sport', '#c8102e', '#c0c6cc', 8500],
+  ['Harley-Davidson Street Glide', 'chopper', '#1b3a6b', '#c0c6cc', 9000],
+  ['Harley-Davidson Iron 883', 'chopper', '#3a3a3a', '#ff7a00', 6000],
+  ['Honda TRX450R', 'quad', '#d10000', '#fff', 3800],
+  ['Can-Am Renegade', 'quad', '#ffde00', '#111', 5000],
+  ['Polaris Scrambler', 'quad', '#1f4fbf', '#111', 4500],
+  ['Razor Power Core E90', 'scooter', '#1f4fbf', '#111', 150],
+  ['Segway Ninebot Max', 'scooter', '#2b2b2b', '#e8262b', 300],
+  ['Tesla Model 3', 'car', '#e8e8e8', '#111', 14000],
+  ['Tesla Cybertruck', 'truck', '#c0c6cc', '#5a6b7a', 25000],
+  ['Lamborghini Huracán', 'muscle', '#9be000', '#111', 40000],
+  ['Ferrari F8', 'muscle', '#d10000', '#ffde00', 40000],
+  ['Porsche 911', 'car', '#f2f2f2', '#c8102e', 30000],
+  ['Chevy Camaro SS', 'muscle', '#f2d500', '#111', 16000],
+  ['Jeep Wrangler', 'truck', '#367c2b', '#111', 16000],
+  ['Ram 1500 TRX', 'truck', '#e8262b', '#111', 20000],
+  ['Toyota Tacoma', 'truck', '#c0c6cc', '#111', 15000],
+  ['Kubota Tractor', 'tractor', '#ff7a00', '#222', 9000],
+  ['Club Car Golf Cart', 'golfcart', '#f2f2f2', '#2a7d2e', 2000],
+];
+// Special edition names for real models mixed through all pages
+const EDITIONS = ['Black Edition', 'Neon Edition', 'Camo', 'Chrome', 'Gold Edition', 'Race Spec', 'Factory Edition', 'Ice', 'Midnight', 'Lava', 'Galaxy', 'Ghost', 'Zebra', 'Candy', 'Toxic', 'Retro'];
 const COUNT = 3000;
 const VEHICLES = [];
+const ED_PAINT = { 'Black Edition': '#151515', 'Chrome': '#c9d3dc', 'Gold Edition': '#f2c230', 'Ice': '#bfe8ff', 'Midnight': '#1b1f4a', 'Lava': '#ff4500', 'Ghost': '#f4f4f4', 'Zebra': '#f4f4f4', 'Camo': '#5b6b3a', 'Toxic': '#8cff00', 'Candy': '#ff6fb5', 'Galaxy': '#2a1450' };
+const DECOS = ['none', 'stripe', 'flames', 'checker', 'dots', 'number', 'twotone', 'zebra', 'lightning', 'stars'];
 for (let i = 0; i < COUNT; i++) {
   const r = mulberry32(i * 9973 + 17);
-  let type;
-  if (i === 0) type = TYPE_BY_ID.bmx;
-  else if (i <= TYPES.length) type = TYPES[i - 1];
-  else type = TYPES[Math.floor(r() * TYPES.length)];
+  const realIdx = i - 1, showIdx = i - 1 - REAL.length;
   const tier = i / COUNT; // 0..1
   const rarity = i === 0 ? 0 : Math.min(4, Math.floor(Math.pow(tier, 0.8) * 5));
   const hue = Math.floor(r() * 360);
+  let type, real = false, name;
   let paint = `hsl(${hue},${60 + r() * 30 | 0}%,${42 + r() * 16 | 0}%)`;
   let accent = `hsl(${(hue + 150 + r() * 60) % 360 | 0},70%,${50 + r() * 15 | 0}%)`;
   let special = null;
-  if (rarity >= 3 && r() < 0.25) { special = 'gold'; paint = '#f2c230'; accent = '#fff3a0'; }
-  if (rarity >= 4 && r() < 0.3) { special = 'rainbow'; }
-  if (rarity === 2 && r() < 0.15) { special = 'chrome'; paint = '#c9d3dc'; accent = '#5a6b7a'; }
-  const name = i === 0 ? 'Starter BMX' : `${ADJ[i % ADJ.length]} ${NOUN[Math.floor(i / ADJ.length) % NOUN.length]}${SUFFIX[Math.floor(i / 600) % 5]} ${type.name}`;
-  const speed = type.spd * (0.85 + tier * 0.7 + r() * 0.1);
+  let price = i === 0 ? 0 : Math.round((60 + i * 4 + Math.pow(i, 1.35) * 0.9) / 10) * 10;
+  let deco = DECOS[Math.floor(r() * DECOS.length)];
+  if (i === 0) { type = TYPE_BY_ID.bmx; name = 'Starter BMX'; deco = 'none'; }
+  else if (realIdx < REAL.length) {
+    const R = REAL[realIdx]; type = TYPE_BY_ID[R[1]]; name = R[0]; paint = R[2]; accent = R[3]; price = R[4]; real = true;
+    deco = ['number', 'stripe', 'twotone', 'none'][i % 4];
+  } else if (showIdx < TYPES.length) { type = TYPES[showIdx]; }
+  else if (r() < 0.4) {
+    // real model, special edition (spread across every page)
+    const R = REAL[Math.floor(r() * REAL.length)];
+    const ed = EDITIONS[Math.floor(r() * EDITIONS.length)];
+    type = TYPE_BY_ID[R[1]]; real = true; name = `${R[0]} (${ed})`;
+    paint = ED_PAINT[ed] || `hsl(${hue},95%,55%)`; accent = R[3] === paint ? R[2] : R[3];
+    if (ed === 'Zebra') deco = 'zebra'; else if (ed === 'Lava') deco = 'flames'; else if (ed === 'Galaxy') deco = 'stars'; else if (ed === 'Race Spec' || ed === 'Factory Edition') deco = 'number';
+    if (ed === 'Gold Edition') special = 'gold'; if (ed === 'Chrome') special = 'chrome';
+    price = Math.round((R[4] * (1.2 + tier * 3) + price * 0.5) / 10) * 10;
+  } else {
+    // shuffle through types so neighbours differ
+    type = TYPES[(i * 7 + Math.floor(r() * 5)) % TYPES.length];
+  }
+  if (!real && i > 0) {
+    if (rarity >= 3 && r() < 0.25) { special = 'gold'; paint = '#f2c230'; accent = '#fff3a0'; }
+    if (rarity >= 4 && r() < 0.3) { special = 'rainbow'; }
+    if (rarity === 2 && r() < 0.15) { special = 'chrome'; paint = '#c9d3dc'; accent = '#5a6b7a'; }
+    if (!name) name = `${ADJ[i % ADJ.length]} ${NOUN[Math.floor(i / ADJ.length) % NOUN.length]}${SUFFIX[Math.floor(i / 600) % 5]} ${type.name}`;
+  }
+  const speed = type.spd * (0.85 + tier * 0.7 + r() * 0.1) * (real ? 1.08 : 1);
   const power = type.P * (0.96 + r() * 0.08);
-  const control = 1.4 + tier * 1.6 + r() * 0.4; // damping: higher = easier
+  const control = 1.4 + tier * 1.6 + r() * 0.4 + (real ? 0.2 : 0);
   const balance = type.B + (r() - 0.5) * 0.06;
-  const price = i === 0 ? 0 : Math.round((60 + i * 4 + Math.pow(i, 1.35) * 0.9) / 10) * 10;
-  VEHICLES.push({ id: i, name, type, paint, accent, special, rarity, speed, power, control, balance, price, hue, rider: `hsl(${(hue + 200) % 360},70%,45%)` });
+  const rims = ['#d9dde1', '#222', '#f2c230', '#e8262b', '#1f5fbf', '#ff7a00', '#5ec22d', '#9b35d6'];
+  VEHICLES.push({ id: i, name, real, type, paint, accent, special, rarity, speed, power, control, balance, price, hue, deco,
+    rim: real ? (r() < 0.6 ? '#d9dde1' : '#222') : rims[Math.floor(r() * rims.length)],
+    seat: r() < 0.7 ? '#1d1d1d' : accent, num: 1 + Math.floor(r() * 99),
+    rider: `hsl(${(hue + 200) % 360},70%,45%)`, helmet: `hsl(${Math.floor(r() * 360)},80%,55%)` });
 }
-
 // ---------- Save data ----------
 const SAVE_KEY = 'wheelieGameSave_v1';
 let save = { coins: 0, owned: [0], equipped: 0, best: 0, bestWheelie: 0 };
@@ -219,15 +363,23 @@ function crashSound() {
 const keys = {};
 const TRICKS = {
   a: { name: 'No Hander', pts: 40, dB: 0.05 },
-  s: { name: 'Superman', pts: 60, dB: 0.08 },
-  d: { name: 'Seat Stand', pts: 50, dB: -0.06 },
-  f: { name: 'One Footer', pts: 30, dB: 0.03 },
-  w: { name: 'Kiss the Bars', pts: 45, dB: -0.05 },
-  e: { name: 'Can-Can', pts: 35, dB: 0.04 },
+  s: { name: 'Superman', pts: 70, dB: 0.08 },
+  d: { name: 'Seat Stander', pts: 55, dB: -0.06 },
+  f: { name: 'Knee Knocker', pts: 50, dB: 0.03 },
+  w: { name: 'Kiss of Death', pts: 45, dB: -0.05 },
+  e: { name: 'Can-Can', pts: 40, dB: 0.04 },
+  q: { name: 'Cross-Up', pts: 60, dB: 0.05 },
+  r: { name: 'Highchair', pts: 75, dB: 0.07 },
+  z: { name: 'Side Saddle', pts: 45, dB: 0.02 },
+  x: { name: 'Switchback', pts: 80, dB: 0.06 },
+  v: { name: 'Christ', pts: 70, dB: -0.04 },
+  t: { name: 'Peg Stand', pts: 35, dB: -0.03 },
 };
+const COMBO_CHAIN = ['a', 'f', 'q', 'r', 'v', 'x', 'e', 's', 'd', 'z', 'w', 't'];
+let comboTimer = 0, comboStep = 0, twelveTimer = 0, speedMult = 1;
 addEventListener('keydown', e => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if ([' ', 'ArrowUp', 'ArrowDown'].includes(k)) e.preventDefault();
+  if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) e.preventDefault();
   if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
   keys[k] = true; initAudio();
   if (k === ' ' && state === 'dead' && deadTimer > 0.6) respawn();
@@ -251,6 +403,7 @@ const CRASH_ANGLE = 1.95;
 function resetRun() {
   bike = VEHICLES[save.equipped] || VEHICLES[0];
   ang = 0; angVel = 0; x = 0; runCoins = 0; wheelieDist = 0; curWheelie = 0;
+  speedMult = 1; twelveTimer = 0; curSpeed = 0;
   combo = 0; comboTricks.clear(); activeTrick = null; popups = []; rider = null; wreck = null; particles = []; bestWheelieRun = 0;
 }
 function respawn() {
@@ -303,20 +456,35 @@ function update(dt) {
     const brake = keys['ArrowDown'] || keys['Shift'];
     // Trick input (only in a wheelie)
     let trickKey = null;
-    if (ang > 0.35) for (const k in TRICKS) if (keys[k]) { trickKey = k; break; }
+    if (ang > 0.35) {
+      if (keys['c']) { // auto combo button
+        comboTimer -= dt;
+        if (comboTimer <= 0) { comboTimer = 0.7; comboStep = (comboStep + 1) % COMBO_CHAIN.length; }
+        trickKey = COMBO_CHAIN[comboStep];
+      } else { comboTimer = 0; for (const k in TRICKS) if (keys[k]) { trickKey = k; break; } }
+    }
     if (trickKey !== activeTrick) {
       activeTrick = trickKey;
       if (trickKey) { popup(TRICKS[trickKey].name + '!', '#7dff7a'); comboTricks.add(trickKey); beep(600, 0.08, 'triangle'); }
     }
     const B = bike.balance + (activeTrick ? TRICKS[activeTrick].dB : 0);
     const G = bike.type.G;
-    let torque = -G * Math.sin(B - ang);
-    if (gas) torque += bike.power;
-    if (brake) torque -= 6;
-    if (ang <= 0.001 && torque < 0) torque = 0;
-    angVel += torque * dt;
-    angVel *= Math.max(0, 1 - bike.control * dt);
+    if (keys['b']) {
+      // auto balance: pops you up and holds you at the balance point
+      const target = B - 0.06;
+      angVel += (14 * (target - ang) - 6 * angVel) * dt;
+    } else {
+      let torque = -G * Math.sin(B - ang);
+      if (gas) torque += bike.power;
+      if (brake) torque -= 6;
+      if (ang <= 0.001 && torque < 0) torque = 0;
+      angVel += torque * dt;
+      angVel *= Math.max(0, 1 - bike.control * dt);
+    }
     ang += angVel * dt;
+    // 12 O'Clock bonus: hold right at the balance point
+    if (Math.abs(ang - B) < 0.1) { twelveTimer += dt; if (twelveTimer > 1.2) { twelveTimer = -1.5; combo += 60; comboTricks.add('12'); popup("12 O'CLOCK! +60", '#ffe14a', true); beep(990, 0.1, 'triangle'); } }
+    else if (twelveTimer > 0) twelveTimer = 0;
     if (ang <= 0) {
       if (angVel < -1.2) { particles.push({ x: bike.type.wb, y: 0, vx: 60, vy: -80, life: 0.4, c: '#ccc' }); }
       ang = 0; angVel = Math.max(0, angVel);
@@ -328,7 +496,10 @@ function update(dt) {
       bankCombo();
       activeTrick = null;
     }
-    const speed = bike.speed * (gas ? 1 : 0.92);
+    const want = keys['ArrowRight'] ? 1.6 : keys['ArrowLeft'] ? 0.6 : 1;
+    speedMult += (want - speedMult) * Math.min(1, dt * 1.5);
+    const speed = bike.speed * speedMult * (gas || keys['b'] ? 1 : 0.92);
+    curSpeed = speed;
     const dx = speed * dt; x += dx;
     if (ang > 0.15) {
       const m = dx / PX_PER_M;
@@ -358,11 +529,11 @@ function update(dt) {
   popups = popups.filter(p => p.life > 0);
   saveTick += dt; if (saveTick > 3) { saveTick = 0; persist(); }
 }
-let saveTick = 0;
+let saveTick = 0, curSpeed = 0;
 
 // ---------- Drawing: vehicle ----------
 function paintOf(v) { return v.special === 'rainbow' ? `hsl(${(t * 120) % 360},90%,55%)` : v.paint; }
-function wheel(c, x, y, r, style = 'spoke', spin = 0) {
+function wheelOld(c, x, y, r, style = 'spoke', spin = 0) {
   c.fillStyle = '#222'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
   if (style === 'tiny') return;
   const inner = style === 'fat' ? r * 0.55 : r * 0.78;
@@ -377,7 +548,7 @@ function line(c, pts, w, col) { c.strokeStyle = col; c.lineWidth = w; c.lineCap 
 function poly(c, pts, fill, stroke = '#222', w = 2.5) { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); c.fillStyle = fill; c.fill(); if (stroke) { c.strokeStyle = stroke; c.lineWidth = w; c.stroke(); } }
 function rrect(c, x, y, w, h, r, fill, stroke = '#222', lw = 2.5) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); c.fillStyle = fill; c.fill(); if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); } }
 
-function drawBody(c, v, spin) {
+function drawBodyOld(c, v, spin) {
   const T = v.type, p = paintOf(v), a = v.accent, fy = T.rR - T.rF, wb = T.wb;
   switch (T.id) {
     case 'bmx': case 'mtb': {
@@ -540,7 +711,7 @@ function drawBody(c, v, spin) {
 }
 
 // Rider: draws a cartoon rider. pts in vehicle local coords.
-function drawRider(c, v, trick, time) {
+function drawRiderOld(c, v, trick, time) {
   const T = v.type, col = v.rider, skin = '#f2c79b';
   if (T.kind === 'cab') {
     const h = T.head;
@@ -592,6 +763,557 @@ function drawRider(c, v, trick, time) {
   c.fillStyle = skin; c.beginPath(); c.arc(handA[0], handA[1], 3.2, 0, TAU); c.fill();
 }
 
+// ===== New detailed drawing =====
+function limb(c, pts, w, col) { line(c, pts, w + 3, '#1a1a1a'); line(c, pts, w, col); }
+function wheel(c, x, y, r, style = 'spoke', spin = 0, rim = '#d9dde1') {
+  if (style === 'fat' || style === 'tiny' || style === 'spoke') { if (!wheel.newStyles) return wheelOld(c, x, y, r, style, spin); }
+  c.save(); c.translate(x, y);
+  c.fillStyle = '#1b1b1b'; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
+  if (style === 'knobby' || style === 'lug') {
+    const n = style === 'lug' ? 14 : 20;
+    c.fillStyle = '#111';
+    for (let i = 0; i < n; i++) { const a = spin + i * TAU / n; c.save(); c.rotate(a); c.fillRect(r - 2, -r * 0.09, r * 0.16, r * 0.18); c.restore(); }
+  }
+  c.strokeStyle = '#333'; c.lineWidth = 1; c.beginPath(); c.arc(0, 0, r * 0.84, 0, TAU); c.stroke();
+  if (style === 'bmx' || style === 'knobby' || style === 'bike') {
+    const ri = style === 'knobby' ? r * 0.72 : r * 0.8;
+    c.strokeStyle = rim; c.lineWidth = Math.max(2, r * 0.1); c.beginPath(); c.arc(0, 0, ri, 0, TAU); c.stroke();
+    c.strokeStyle = 'rgba(220,225,230,0.9)'; c.lineWidth = 0.8;
+    const n = 18;
+    for (let i = 0; i < n; i++) { const a = spin + i * TAU / n; c.beginPath(); c.moveTo(Math.cos(a + 0.5) * 2.5, Math.sin(a + 0.5) * 2.5); c.lineTo(Math.cos(a) * ri, Math.sin(a) * ri); c.stroke(); }
+    if (style === 'knobby') { c.strokeStyle = '#999'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r * 0.32, 0, TAU); c.stroke(); }
+    c.fillStyle = '#888'; c.beginPath(); c.arc(0, 0, 3, 0, TAU); c.fill();
+  } else if (style === 'moto') {
+    c.fillStyle = '#2a2a2a'; c.beginPath(); c.arc(0, 0, r * 0.74, 0, TAU); c.fill();
+    c.strokeStyle = rim; c.lineWidth = r * 0.12; c.beginPath(); c.arc(0, 0, r * 0.68, 0, TAU); c.stroke();
+    for (let i = 0; i < 5; i++) { const a = spin + i * TAU / 5; line(c, [[Math.cos(a) * r * 0.18, Math.sin(a) * r * 0.18], [Math.cos(a + 0.25) * r * 0.64, Math.sin(a + 0.25) * r * 0.64]], r * 0.14, rim); }
+    c.strokeStyle = '#aaa'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, r * 0.4, 0, TAU); c.stroke();
+    c.fillStyle = '#666'; c.beginPath(); c.arc(0, 0, r * 0.15, 0, TAU); c.fill();
+  } else if (style === 'car' || style === 'lug') {
+    c.fillStyle = '#2b2b2b'; c.beginPath(); c.arc(0, 0, r * 0.7, 0, TAU); c.fill();
+    c.fillStyle = rim; c.beginPath(); c.arc(0, 0, r * 0.58, 0, TAU); c.fill();
+    c.fillStyle = '#2b2b2b';
+    for (let i = 0; i < 5; i++) { const a = spin + i * TAU / 5 + 0.63; c.beginPath(); c.moveTo(Math.cos(a - 0.3) * r * 0.2, Math.sin(a - 0.3) * r * 0.2); c.lineTo(Math.cos(a - 0.38) * r * 0.5, Math.sin(a - 0.38) * r * 0.5); c.lineTo(Math.cos(a + 0.38) * r * 0.5, Math.sin(a + 0.38) * r * 0.5); c.lineTo(Math.cos(a + 0.3) * r * 0.2, Math.sin(a + 0.3) * r * 0.2); c.fill(); }
+    c.fillStyle = '#ccc'; c.beginPath(); c.arc(0, 0, r * 0.13, 0, TAU); c.fill();
+  } else if (style === 'caster') {
+    c.fillStyle = rim; c.beginPath(); c.arc(0, 0, r * 0.55, 0, TAU); c.fill();
+    c.fillStyle = '#555'; c.beginPath(); c.arc(0, 0, r * 0.2, 0, TAU); c.fill();
+  }
+  c.restore();
+}
+// Panel with paint job decoration
+function panel(c, pts, v, fill) {
+  const f = fill || paintOf(v);
+  c.save(); c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath();
+  c.fillStyle = f; c.fill(); c.clip();
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  const w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, A = v.accent;
+  switch (v.deco) {
+    case 'stripe': c.fillStyle = A; c.fillRect(x0, cy - h * 0.12, w, h * 0.14); c.fillStyle = '#fff'; c.fillRect(x0, cy + h * 0.06, w, h * 0.06); break;
+    case 'twotone': c.fillStyle = A; c.fillRect(x0, cy, w, h); break;
+    case 'flames': for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? '#ffd21f' : '#ff4a00'; c.beginPath(); c.moveTo(x0, cy - h * 0.3 + i * h * 0.15); c.quadraticCurveTo(x0 + w * (0.4 + i * 0.1), cy - h * 0.5 + i * h * 0.1, x0 + w * (0.55 + i * 0.1), cy - h * 0.1 + i * h * 0.15); c.quadraticCurveTo(x0 + w * 0.3, cy + h * 0.1 + i * h * 0.1, x0, cy + i * h * 0.15); c.fill(); } break;
+    case 'checker': { const s = 5; for (let yy = y0; yy < y1; yy += s) for (let xx = x0 + w * 0.5; xx < x1; xx += s) if (((xx / s | 0) + (yy / s | 0)) % 2) { c.fillStyle = '#111'; c.fillRect(xx, yy, s, s); } else { c.fillStyle = '#fff'; c.fillRect(xx, yy, s, s); } break; }
+    case 'dots': c.fillStyle = A; for (let xx = x0; xx < x1; xx += 9) for (let yy = y0; yy < y1; yy += 9) { c.beginPath(); c.arc(xx + ((yy / 9 | 0) % 2) * 4, yy, 2.2, 0, TAU); c.fill(); } break;
+    case 'zebra': c.fillStyle = '#111'; for (let xx = x0 - h; xx < x1; xx += 10) { c.beginPath(); c.moveTo(xx, y1); c.lineTo(xx + 4, y1); c.lineTo(xx + h + 4, y0); c.lineTo(xx + h, y0); c.fill(); } break;
+    case 'lightning': c.fillStyle = A; c.beginPath(); c.moveTo(x0 + w * 0.2, y0); c.lineTo(x0 + w * 0.55, cy - 2); c.lineTo(x0 + w * 0.45, cy); c.lineTo(x0 + w * 0.85, y1); c.lineTo(x0 + w * 0.4, cy + 3); c.lineTo(x0 + w * 0.5, cy + 1); c.closePath(); c.fill(); break;
+    case 'stars': c.fillStyle = '#fff'; for (let i = 0; i < 14; i++) { const r2 = mulberry32(v.id * 13 + i)(); const r3 = mulberry32(v.id * 7 + i * 3)(); c.fillRect(x0 + r2 * w, y0 + r3 * h, 1.6, 1.6); } break;
+    case 'number': c.fillStyle = '#fff'; c.beginPath(); c.ellipse(cx, cy, Math.min(w, h * 1.6) * 0.3, h * 0.32, 0, 0, TAU); c.fill(); c.fillStyle = '#111'; c.font = `bold ${Math.max(7, h * 0.42) | 0}px Arial`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(v.num, cx, cy + 0.5); c.textBaseline = 'alphabetic'; break;
+  }
+  if (v.special === 'chrome' || v.special === 'gold') { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, 'rgba(255,255,255,0.7)'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,0.2)'); c.fillStyle = g; c.fillRect(x0, y0, w, h); }
+  // shine
+  c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(x0, y0, w, h * 0.25);
+  c.restore();
+  c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath();
+  c.strokeStyle = '#1a1a1a'; c.lineWidth = 2; c.stroke();
+}
+function chrome(c, pts, w) { line(c, pts, w + 2, '#444'); line(c, pts, w, '#cfd6dd'); }
+
+const NEW_BODIES = {
+  bicycle(c, v, spin) {
+    const T = v.type, s = T.seat, b = T.bar, bb = [T.peg[0], T.peg[1] + 2], wb = T.wb, fy = T.rR - T.rF, p = paintOf(v);
+    const mtb = T.id === 'mtb';
+    wheel(c, 0, 0, T.rR, mtb ? 'knobby' : 'bmx', spin, v.rim); wheel(c, wb, fy, T.rF, mtb ? 'knobby' : 'bmx', spin, v.rim);
+    // chain + chainring
+    line(c, [[bb[0], bb[1] - 6], [0, -3]], 1.6, '#555'); line(c, [[bb[0], bb[1] + 6], [0, 3]], 1.6, '#555');
+    const st = [s[0] + 2, s[1] + 8], ht = [b[0] - 9, b[1] + 12], hb = [b[0] - 6, b[1] + 22];
+    limb(c, [[0, 0], bb], 3.5, p); limb(c, [[0, 0], st], 3.5, p);
+    limb(c, [bb, st], 4.5, p); limb(c, [st, ht], 4.5, p); limb(c, [bb, hb], 5, p);
+    limb(c, [ht, hb], 6, v.accent);
+    if (mtb) { limb(c, [hb, [lerp(hb[0], wb, 0.45), lerp(hb[1], fy, 0.45)]], 6, '#222'); chrome(c, [[lerp(hb[0], wb, 0.45), lerp(hb[1], fy, 0.45)], [wb, fy]], 3.5); }
+    else limb(c, [hb, [wb, fy]], 3.5, p);
+    c.strokeStyle = '#888'; c.lineWidth = 2; c.beginPath(); c.arc(bb[0], bb[1], 6.5, 0, TAU); c.stroke();
+    c.fillStyle = '#bbb'; c.beginPath(); c.arc(bb[0], bb[1], 2.5, 0, TAU); c.fill();
+    const ca = spin * 0.7;
+    for (const k of [0, Math.PI]) { const ex = bb[0] + Math.cos(ca + k) * 9, ey = bb[1] + Math.sin(ca + k) * 9; chrome(c, [bb, [ex, ey]], 2.5); rrect(c, ex - 4, ey - 1.5, 8, 3, 1, '#222', null); }
+    // seat post + saddle
+    chrome(c, [st, [s[0], s[1] + 1]], 2.5);
+    poly(c, [[s[0] - 9, s[1]], [s[0] + 8, s[1] - 2], [s[0] + 10, s[1] + 2], [s[0] - 7, s[1] + 3]], v.seat, '#111', 1.5);
+    // stem + bars
+    if (mtb) { limb(c, [ht, [b[0] - 4, b[1] + 3]], 3, '#222'); line(c, [[b[0] - 6, b[1] + 1], [b[0] + 3, b[1] - 1]], 3.5, '#111'); }
+    else { limb(c, [ht, [b[0] - 6, b[1] + 6]], 3, '#333'); chrome(c, [[b[0] - 8, b[1] + 8], [b[0] - 3, b[1] - 2]], 2.5); chrome(c, [[b[0] - 7, b[1] + 3], [b[0] - 2, b[1] + 2]], 2); line(c, [[b[0] - 3, b[1] - 2], [b[0] + 4, b[1] - 3]], 4, '#111'); }
+    if (!mtb) { rrect(c, -3, -2.5, 12, 5, 2, '#cfd6dd', '#444', 1); rrect(c, wb - 9, fy - 2.5, 12, 5, 2, '#cfd6dd', '#444', 1); }
+    if (mtb) { c.strokeStyle = '#999'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 6, 0, TAU); c.stroke(); limb(c, [[8, -14], [16, -26]], 3.5, '#f2c230'); }
+  },
+  moto(c, v, spin) {
+    const T = v.type, id = T.id, wb = T.wb, fy = T.rR - T.rF;
+    const sx = wb / 74, sy = T.rR / 22;
+    const elec = id === 'ebike', quad = id === 'quad';
+    const wstyle = (id === 'dirt' || elec || id === 'minimoto') ? 'knobby' : 'car';
+    if (quad) { c.save(); c.globalAlpha = 0.6; wheel(c, 6, -3, T.rR, 'lug', spin, '#888'); wheel(c, wb + 6, fy - 3, T.rF, 'lug', spin, '#888'); c.restore(); }
+    wheel(c, 0, 0, T.rR, quad ? 'lug' : wstyle, spin, v.rim); wheel(c, wb, fy, T.rF, quad ? 'lug' : wstyle, spin, v.rim);
+    c.save(); c.scale(sx, sy);
+    const P = (pts) => pts;
+    // swingarm + shock
+    poly(c, [[0, -4], [30, -14], [31, -7], [0, 4]], '#b8c0c8', '#333', 1.5);
+    line(c, [[24, -14], [16, -36]], 6, '#222');
+    c.strokeStyle = elec ? '#e8262b' : '#f2c230'; c.lineWidth = 2; c.beginPath();
+    for (let i = 0; i <= 8; i++) { const tt = i / 8; c.lineTo(lerp(24, 16, tt) + (i % 2 ? 3 : -3), lerp(-14, -36, tt)); } c.stroke();
+    if (elec) {
+      // Sur-Ron / Talaria style: big beam frame, battery, motor
+      poly(c, [[58, -54], [64, -50], [44, -14], [28, -10], [24, -18], [40, -30]], '#9aa3ad', '#333', 2);
+      rrect(c, 24, -40, 26, 24, 4, '#1d1d1d', '#000', 2);
+      c.fillStyle = v.accent; c.fillRect(27, -30, 20, 3);
+      c.fillStyle = '#3a3a3a'; c.beginPath(); c.arc(30, -10, 7, 0, TAU); c.fill(); c.strokeStyle = '#111'; c.lineWidth = 2; c.stroke();
+      line(c, [[30, -10], [0, 0]], 1.5, '#444');
+    } else if (!quad) {
+      // engine + exhaust
+      poly(c, [[26, -28], [48, -30], [52, -10], [30, -6]], '#4a4a4a', '#222', 2);
+      for (let i = 0; i < 4; i++) line(c, [[34 + i * 3, -36], [36 + i * 3, -28]], 2, '#777');
+      rrect(c, 32, -38, 14, 10, 2, '#5a5a5a', '#222', 1.5);
+      if (id === 'dirt' || id === 'minimoto') { chrome(c, [[44, -24], [34, -38], [8, -40]], 4.5); rrect(c, -16, -45, 26, 9, 4, '#cfd6dd', '#444', 1.5); }
+      else { chrome(c, [[30, -8], [4, -14]], 4); rrect(c, -18, -20, 24, 9, 4, '#cfd6dd', '#444', 1.5); }
+    } else {
+      rrect(c, 22, -26, 28, 18, 3, '#4a4a4a', '#222', 2);
+      chrome(c, [[30, -12], [-14, -20]], 4);
+    }
+    // front fork
+    const clamp = [60, -58];
+    line(c, [clamp, [66, -30]], 7, '#222');
+    chrome(c, [[66, -30], [74, 0]], 4.5);
+    line(c, [[55, -56], [63, -61]], 4, '#333');
+    // front fender
+    if (quad) {
+      panel(c, [[-30, -26], [26, -28], [24, -20], [-26, -18]], v);
+      panel(c, [[50, -28], [96, -28], [94, -20], [52, -20]], v);
+      rrect(c, -26, -40, 30, 5, 1, '#333', null);
+    } else panel(c, [[62, -32], [90, -30], [98, -22], [80, -24], [64, -26]], v, v.accent);
+    // tank / shroud
+    panel(c, [[32, -36], [54, -46], [64, -50], [60, -30], [48, -24], [36, -27]], v);
+    // rear fender / side panel
+    if (!quad) panel(c, [[-28, -44], [8, -40], [24, -30], [14, -26], [-4, -35]], v);
+    // seat
+    poly(c, [[2, -43], [50, -48], [52, -44], [6, -37]], v.seat, '#000', 1.5);
+    // number plate
+    if (!quad) {
+      poly(c, [[61, -61], [72, -64], [76, -46], [66, -43]], '#fff', '#222', 1.5);
+      c.save(); c.translate(68.5, -53); c.rotate(-0.25); c.fillStyle = '#111'; c.font = 'bold 9px Arial'; c.textAlign = 'center'; c.fillText(v.num, 0, 3); c.restore();
+    }
+    if (elec) { c.fillStyle = '#ffe680'; c.beginPath(); c.arc(70, -56, 3, 0, TAU); c.fill(); }
+    c.restore();
+    // bars
+    line(c, [[clamp[0] * sx, clamp[1] * sy - 2], [T.bar[0], T.bar[1] + 2]], 3, '#555');
+    line(c, [[T.bar[0] - 5, T.bar[1] + 1], [T.bar[0] + 4, T.bar[1] - 1]], 4, '#111');
+    // footpeg
+    rrect(c, T.peg[0] - 5, T.peg[1] - 1, 10, 4, 1, '#888', '#222', 1);
+  },
+  sport(c, v, spin) {
+    const T = v.type, wb = T.wb, fy = T.rR - T.rF;
+    wheel(c, 0, 0, T.rR, 'moto', spin, v.rim); wheel(c, wb, fy, T.rF, 'moto', spin, v.rim);
+    poly(c, [[0, -4], [32, -14], [32, -6], [0, 4]], '#b8c0c8', '#333', 1.5);
+    chrome(c, [[66, -48], [wb, fy]], 5); line(c, [[64, -50], [70, -34]], 7, '#d8b04a');
+    poly(c, [[24, -26], [52, -28], [56, -8], [28, -6]], '#3a3a3a', '#222', 2);
+    chrome(c, [[34, -8], [4, -12]], 5); rrect(c, -10, -18, 18, 9, 4, '#5a5a5a', '#222', 1.5);
+    panel(c, [[22, -12], [16, -30], [34, -40], [56, -46], [70, -48], [86, -36], [88, -24], [72, -14], [50, -8]], v);
+    poly(c, [[56, -46], [64, -62], [76, -50], [70, -46]], 'rgba(120,170,210,0.75)', '#222', 1.5);
+    poly(c, [[80, -38], [88, -32], [86, -27], [78, -32]], '#fff8c0', '#222', 1.5);
+    panel(c, [[-18, -40], [18, -34], [24, -42], [-6, -50]], v, v.accent);
+    c.fillStyle = '#e8262b'; c.fillRect(-20, -45, 5, 4);
+    poly(c, [[6, -38], [32, -42], [34, -38], [8, -34]], v.seat, '#000', 1.5);
+    line(c, [[T.bar[0] - 4, T.bar[1] + 2], [T.bar[0] + 4, T.bar[1]]], 4, '#111');
+    rrect(c, T.peg[0] - 5, T.peg[1] - 1, 10, 4, 1, '#888', '#222', 1);
+  },
+  chopper(c, v, spin) {
+    const T = v.type, wb = T.wb, fy = T.rR - T.rF;
+    wheel(c, 0, 0, T.rR, 'bmx', spin, v.rim); wheel(c, wb, fy, T.rF, 'bmx', spin, v.rim);
+    panel(c, [[-24, -18], [-14, -30], [10, -30], [16, -20], [8, -24], [-14, -24]], v);
+    chrome(c, [[-6, -30], [-10, -58]], 3); chrome(c, [[-10, -58], [2, -58]], 3);
+    chrome(c, [[76, -62], [wb, fy]], 4); chrome(c, [[80, -60], [wb + 2, fy - 2]], 3);
+    line(c, [[0, 0], [26, -22], [56, -30], [76, -60]], 5, '#222');
+    // V-twin
+    c.save(); c.translate(42, -18); for (const a of [-0.5, 0.5]) { c.save(); c.rotate(a); rrect(c, -5, -22, 10, 20, 2, '#cfd6dd', '#444', 1.5); for (let i = 0; i < 5; i++) line(c, [[-6, -20 + i * 4], [6, -20 + i * 4]], 1.5, '#888'); c.restore(); } c.restore();
+    rrect(c, 30, -16, 26, 14, 6, '#bfc6cd', '#444', 1.5);
+    chrome(c, [[34, -8], [-6, -4], [-26, -8]], 4); chrome(c, [[38, -14], [-4, -12], [-24, -16]], 4);
+    panel(c, [[38, -40], [56, -46], [70, -44], [64, -32], [44, -30]], v);
+    poly(c, [[14, -30], [36, -32], [34, -26], [16, -24]], v.seat, '#000', 1.5);
+    chrome(c, [[76, -62], [74, -72], T.bar], 3); line(c, [[T.bar[0] - 4, T.bar[1] + 1], [T.bar[0] + 4, T.bar[1] - 1]], 4, '#111');
+    c.fillStyle = '#fff8c0'; c.beginPath(); c.arc(84, -56, 5, 0, TAU); c.fill(); c.strokeStyle = '#444'; c.lineWidth = 2; c.stroke();
+  },
+};
+const BODY_MAP = { bmx: 'bicycle', mtb: 'bicycle', dirt: 'moto', minimoto: 'moto', ebike: 'moto', quad: 'moto', sport: 'sport', chopper: 'chopper' };
+// ===== Cars + stupid stuff =====
+function arch(c, x, y, r) { c.fillStyle = '#151515'; c.beginPath(); c.arc(x, y, r + 3, Math.PI, 0); c.fill(); }
+function glass(c, pts) { poly(c, pts, 'rgba(110,170,215,0.85)', '#1a1a1a', 1.5); line(c, [pts[0], pts[2]], 2, 'rgba(255,255,255,0.35)'); }
+Object.assign(NEW_BODIES, {
+  car(c, v, spin) {
+    const T = v.type, wb = T.wb, fy = T.rR - T.rF, mus = T.id === 'muscle';
+    const body = mus
+      ? [[-34, -8], [-36, -26], [-4, -30], [24, -50], [62, -50], [80, -32], [wb + 34, -26], [wb + 36, -8]]
+      : [[-30, -8], [-32, -30], [8, -32], [26, -52], [70, -52], [88, -32], [wb + 30, -26], [wb + 32, -8]];
+    panel(c, body, v);
+    arch(c, 0, -2, T.rR); arch(c, wb, fy - 2, T.rF);
+    glass(c, [[30, -48], [50, -48], [50, -33], [16, -33]]); glass(c, [[54, -48], [68, -48], [82, -33], [54, -33]]);
+    line(c, [[52, -48], [52, -10]], 1.5, '#1a1a1a'); line(c, [[30, -33], [30, -10]], 1.2, 'rgba(0,0,0,0.4)');
+    rrect(c, 40, -28, 8, 2.5, 1, '#ddd', null); rrect(c, 64, -28, 8, 2.5, 1, '#ddd', null);
+    rrect(c, wb + 22, -25, 9, 6, 2, '#fff8c0', '#222', 1); rrect(c, -33, -26, 5, 7, 1, '#e8262b', '#222', 1);
+    rrect(c, -36, -12, 14, 5, 2, '#222', null); rrect(c, wb + 22, -12, 16, 5, 2, '#222', null);
+    poly(c, [[76, -38], [82, -40], [82, -34], [76, -34]], paintOf(v), '#111', 1);
+    if (mus) { poly(c, [[88, -34], [104, -34], [104, -30], [86, -30]], '#111', null); poly(c, [[-36, -30], [-42, -40], [-20, -40], [-18, -31]], '#111', '#000', 1); }
+    wheel(c, 0, 0, T.rR, 'car', spin, v.rim); wheel(c, wb, fy, T.rF, 'car', spin, v.rim);
+  },
+  truck(c, v, spin) {
+    const T = v.type, wb = T.wb, fy = T.rR - T.rF;
+    panel(c, [[-36, -10], [-36, -38], [56, -38], [62, -68], [100, -68], [112, -42], [wb + 38, -36], [wb + 38, -10]], v);
+    line(c, [[-34, -36], [54, -36]], 3, '#1a1a1a'); line(c, [[56, -38], [56, -12]], 2, '#1a1a1a');
+    arch(c, 0, -4, T.rR); arch(c, wb, fy - 4, T.rF);
+    glass(c, [[66, -64], [84, -64], [84, -44], [66, -44]]); glass(c, [[88, -64], [98, -64], [108, -44], [88, -44]]);
+    rrect(c, wb + 30, -36, 8, 20, 2, '#cfd6dd', '#222', 1.5); rrect(c, wb + 30, -36, 9, 7, 2, '#fff8c0', '#222', 1);
+    rrect(c, -40, -16, 10, 6, 2, '#333', null); rrect(c, -38, -34, 4, 8, 1, '#e8262b', null);
+    wheel(c, 0, 0, T.rR, 'car', spin, v.rim); wheel(c, wb, fy, T.rF, 'car', spin, v.rim);
+  },
+  monster(c, v, spin) {
+    const T = v.type, wb = T.wb, fy = T.rR - T.rF;
+    line(c, [[0, 0], [24, -44]], 6, '#444'); line(c, [[wb, fy], [wb - 24, -44]], 6, '#444');
+    c.strokeStyle = '#f2c230'; c.lineWidth = 3; for (const [x0, x1] of [[6, 22], [wb - 6, wb - 22]]) { c.beginPath(); for (let i = 0; i <= 8; i++) c.lineTo(lerp(x0, x1, i / 8) + (i % 2 ? 4 : -4), lerp(-10, -46, i / 8)); c.stroke(); }
+    rrect(c, -20, -50, wb + 40, 8, 2, '#333', null);
+    panel(c, [[-34, -48], [-34, -66], [30, -66], [40, -96], [82, -96], [94, -70], [wb + 36, -64], [wb + 36, -48]], v);
+    glass(c, [[46, -92], [76, -92], [86, -72], [46, -72]]);
+    for (let i = 0; i < 4; i++) rrect(c, 46 + i * 8, -102, 6, 6, 2, '#ffe680', '#222', 1);
+    wheel(c, 0, 0, T.rR, 'lug', spin, v.rim); wheel(c, wb, fy, T.rF, 'lug', spin, v.rim);
+  },
+  tractor(c, v, spin) {
+    const T = v.type, wb = T.wb, fy = T.rR - T.rF;
+    wheel(c, wb, fy, T.rF, 'lug', spin, v.accent);
+    panel(c, [[14, -18], [14, -44], [wb + 14, -40], [wb + 16, -18]], v);
+    for (let i = 0; i < 4; i++) line(c, [[wb + 12, -38 + i * 5], [wb + 15, -38 + i * 5]], 2, '#222');
+    chrome(c, [[wb - 12, -44], [wb - 12, -70]], 4); rrect(c, wb - 15, -74, 6, 4, 1, '#333', null);
+    line(c, [[-16, -40], [-16, -92]], 4, '#222'); line(c, [[28, -40], [28, -92]], 4, '#222'); rrect(c, -22, -96, 56, 7, 2, v.accent, '#222', 2);
+    poly(c, [[-8, -40], [18, -40], [20, -46], [-6, -46]], '#222', null); poly(c, [[-10, -46], [-6, -64], [-2, -64], [-2, -46]], '#222', null);
+    panel(c, [[-36, -30], [-30, -42], [30, -42], [36, -30]], v);
+    wheel(c, 0, 0, T.rR, 'lug', spin, v.accent);
+  },
+  golfcart(c, v, spin) {
+    const T = v.type, wb = T.wb, fy = T.rR - T.rF;
+    panel(c, [[-20, -10], [-22, -30], [48, -30], [62, -22], [wb + 16, -22], [wb + 18, -10]], v);
+    line(c, [[-14, -30], [-14, -76]], 3, '#333'); line(c, [[56, -28], [62, -76]], 3, '#333');
+    rrect(c, -22, -82, 90, 7, 3, v.accent, '#222', 2);
+    poly(c, [[-12, -30], [26, -30], [24, -36], [-10, -36]], v.seat, '#111', 1); poly(c, [[-14, -36], [-10, -54], [-4, -54], [-6, -36]], v.seat, '#111', 1);
+    line(c, [[44, -30], [40, -46]], 2.5, '#222'); c.strokeStyle = '#222'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(40, -48, 2, 7, 0, 0, TAU); c.stroke();
+    wheel(c, 0, 0, T.rR, 'car', spin, '#ddd'); wheel(c, wb, fy, T.rF, 'car', spin, '#ddd');
+  },
+  icecream(c, v, spin) {
+    const T = v.type, wb = T.wb, fy = T.rR - T.rF;
+    panel(c, [[-34, -10], [-34, -86], [110, -86], [116, -56], [wb + 30, -48], [wb + 30, -10]], v, '#f7f7f7');
+    rrect(c, -10, -76, 60, 30, 4, '#4a2c1a', '#222', 2); rrect(c, -14, -80, 68, 6, 2, v.accent, '#222', 1.5);
+    for (let i = 0; i < 6; i++) poly(c, [[-14 + i * 11, -80], [-3 + i * 11, -80], [-8 + i * 11, -72]], i % 2 ? '#fff' : v.accent, null);
+    glass(c, [[118, -54], [128, -50], [136, -40], [118, -40]]);
+    line(c, [[-34, -22], [wb + 30, -22]], 6, paintOf(v));
+    poly(c, [[30, -86], [40, -86], [35, -106]], '#e0a85a', '#222', 1.5); c.fillStyle = '#ff9ccc'; c.beginPath(); c.arc(35, -110, 8, 0, TAU); c.fill();
+    arch(c, 0, -2, T.rR); arch(c, wb, fy - 2, T.rF);
+    wheel(c, 0, 0, T.rR, 'car', spin, v.rim); wheel(c, wb, fy, T.rF, 'car', spin, v.rim);
+  },
+  bathtub(c, v, spin) {
+    const T = v.type, wb = T.wb;
+    for (const x of [-4, wb - 4]) poly(c, [[x, -10], [x + 8, -10], [x + 6, -2], [x + 2, -2]], '#d4af37', '#222', 1);
+    panel(c, [[-14, -40], [wb + 14, -40], [wb + 6, -16], [wb - 8, -8], [2, -8], [-8, -16]], v, '#f7f7f7');
+    line(c, [[-16, -40], [wb + 16, -40]], 5, '#e8e8e8');
+    chrome(c, [[wb + 8, -40], [wb + 8, -54], [wb - 2, -54]], 3);
+    c.fillStyle = 'rgba(255,255,255,0.9)'; for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(4 + i * 10, -42 - (i % 3) * 3, 5 + (i % 2) * 2, 0, TAU); c.fill(); }
+    wheel(c, 0, 0, T.rR, 'caster', spin, '#999'); wheel(c, wb, 0, T.rF, 'caster', spin, '#999');
+  },
+  officechair(c, v, spin) {
+    const T = v.type, wb = T.wb;
+    line(c, [[0, 0], [17, -8], [wb, 0]], 4, '#222'); chrome(c, [[17, -8], [17, -30]], 4);
+    rrect(c, 0, -38, 36, 8, 4, paintOf(v), '#111', 2);
+    rrect(c, -6, -74, 12, 40, 5, paintOf(v), '#111', 2); line(c, [[0, -34], [4, -38]], 3, '#222');
+    line(c, [[8, -46], [30, -46]], 3, '#333');
+    wheel(c, 0, 0, T.rR, 'caster', spin, '#555'); wheel(c, wb, 0, T.rF, 'caster', spin, '#555');
+  },
+  hotdog(c, v, spin) {
+    const T = v.type, wb = T.wb;
+    rrect(c, -16, -30, wb + 32, 22, 11, '#e2a95c', '#7a4a1a', 2.5);
+    rrect(c, -22, -40, wb + 44, 14, 7, '#b5432a', '#5a1a0a', 2.5);
+    c.strokeStyle = '#ffd21f'; c.lineWidth = 3; c.beginPath(); for (let x = -16; x < wb + 18; x += 6) c.lineTo(x, -34 + ((x / 6 | 0) % 2 ? -3 : 3)); c.stroke();
+    rrect(c, -16, -22, wb + 32, 12, 6, '#d99c4f', null);
+    wheel(c, 0, 0, T.rR, 'caster', spin, '#ddd'); wheel(c, wb, 0, T.rF, 'caster', spin, '#ddd');
+  },
+  banana(c, v, spin) {
+    const T = v.type, wb = T.wb;
+    c.beginPath(); c.moveTo(-20, -40); c.quadraticCurveTo(wb / 2, 10, wb + 22, -44); c.quadraticCurveTo(wb / 2, -20, -20, -40);
+    c.fillStyle = v.special ? paintOf(v) : '#ffe135'; c.fill(); c.strokeStyle = '#7a6a10'; c.lineWidth = 2.5; c.stroke();
+    c.fillStyle = '#5a3a1a'; c.beginPath(); c.arc(-20, -40, 4, 0, TAU); c.arc(wb + 22, -44, 3, 0, TAU); c.fill();
+    line(c, [[0, -30], [wb / 2, -14], [wb, -30]], 1.5, '#c8b020');
+    wheel(c, 0, 0, T.rR, 'caster', spin, '#ddd'); wheel(c, wb, 0, T.rF, 'caster', spin, '#ddd');
+  },
+  piano(c, v, spin) {
+    const T = v.type, wb = T.wb;
+    c.beginPath(); c.moveTo(4, -50); c.lineTo(wb + 6, -50); c.quadraticCurveTo(wb + 24, -46, wb + 10, -30); c.lineTo(4, -30); c.closePath(); c.fillStyle = '#111'; c.fill(); c.strokeStyle = '#000'; c.lineWidth = 2; c.stroke();
+    line(c, [[10, -50], [wb - 4, -84]], 4, '#111'); line(c, [[wb - 10, -50], [wb - 12, -70]], 2, '#444');
+    rrect(c, 0, -36, 18, 6, 1, '#fff', '#222', 1); for (let i = 0; i < 5; i++) c.fillRect(2 + i * 3.5, -36, 1.5, 3.5);
+    for (const x of [10, wb - 4]) line(c, [[x, -30], [x, -6]], 4, '#111');
+    rrect(c, -14, -30, 18, 5, 2, '#111', null); line(c, [[-10, -25], [-10, -6]], 3, '#111');
+    wheel(c, 0, 0, T.rR, 'caster', spin, '#d4af37'); wheel(c, wb, 0, T.rF, 'caster', spin, '#d4af37');
+  },
+  bed(c, v, spin) {
+    const T = v.type, wb = T.wb;
+    rrect(c, -16, -24, wb + 32, 14, 3, '#7a4a24', '#3a200a', 2); rrect(c, -20, -60, 8, 50, 2, '#7a4a24', '#3a200a', 2);
+    rrect(c, -12, -34, wb + 24, 12, 4, '#fff', '#999', 1.5);
+    panel(c, [[14, -36], [wb + 12, -36], [wb + 14, -20], [12, -20]], v);
+    rrect(c, -10, -44, 22, 10, 5, '#f0f0ff', '#999', 1.5);
+    wheel(c, 0, 0, T.rR, 'caster', spin, '#999'); wheel(c, wb, 0, T.rF, 'caster', spin, '#999');
+  },
+  fridge(c, v, spin) {
+    const T = v.type, wb = T.wb;
+    panel(c, [[-4, -8], [-4, -94], [wb + 4, -94], [wb + 4, -8]], v, v.special ? paintOf(v) : '#eef1f4');
+    line(c, [[-4, -60], [wb + 4, -60]], 2, '#777'); line(c, [[wb - 2, -88], [wb - 2, -66]], 3, '#999'); line(c, [[wb - 2, -54], [wb - 2, -30]], 3, '#999');
+    for (const [x, y, col] of [[8, -76, '#e8262b'], [16, -46, '#1f5fbf'], [24, -36, '#29b34a']]) { c.fillStyle = col; c.fillRect(x, y, 6, 6); }
+    wheel(c, 0, 0, T.rR, 'caster', spin, '#999'); wheel(c, wb, 0, T.rF, 'caster', spin, '#999');
+  },
+  trashcan(c, v, spin) {
+    const T = v.type, wb = T.wb;
+    panel(c, [[-6, -6], [-10, -54], [wb + 10, -54], [wb + 6, -6]], v, v.special ? paintOf(v) : '#4a6b4a');
+    for (let i = 0; i < 4; i++) line(c, [[4 + i * 9, -48], [4 + i * 9, -12]], 1.5, 'rgba(0,0,0,0.3)');
+    c.save(); c.translate(-10, -56); c.rotate(-0.9); rrect(c, 0, -4, wb + 22, 6, 2, '#3a5a3a', '#111', 1.5); c.restore();
+    c.fillStyle = '#c8a050'; c.beginPath(); c.arc(30, -56, 4, 0, TAU); c.fill(); c.fillStyle = '#e8262b'; c.fillRect(4, -60, 8, 5);
+    wheel(c, 0, 0, T.rR, 'car', spin, '#333'); wheel(c, wb, 0, T.rF, 'caster', spin, '#333');
+  },
+  duck(c, v, spin) {
+    const T = v.type, wb = T.wb, col = v.special ? paintOf(v) : '#ffd21f';
+    c.fillStyle = col; c.strokeStyle = '#a07a00'; c.lineWidth = 2.5;
+    c.beginPath(); c.ellipse(wb / 2, -26, wb / 2 + 12, 18, 0, 0, TAU); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(-16, -30); c.lineTo(-24, -44); c.lineTo(-6, -36); c.fill(); c.stroke();
+    c.beginPath(); c.arc(wb + 2, -54, 15, 0, TAU); c.fill(); c.stroke();
+    poly(c, [[wb + 14, -54], [wb + 28, -50], [wb + 14, -46]], '#ff7a00', '#a04a00', 1.5);
+    c.fillStyle = '#111'; c.beginPath(); c.arc(wb + 7, -58, 2.5, 0, TAU); c.fill();
+    c.beginPath(); c.ellipse(wb / 2 - 6, -28, 14, 8, -0.3, 0, TAU); c.strokeStyle = '#d8a800'; c.stroke();
+    wheel(c, 0, 0, T.rR, 'caster', spin, '#ddd'); wheel(c, wb, 0, T.rF, 'caster', spin, '#ddd');
+  },
+  shark(c, v, spin) {
+    const T = v.type, wb = T.wb, col = v.special ? paintOf(v) : '#7d93a6';
+    c.beginPath(); c.moveTo(-30, -34); c.quadraticCurveTo(wb / 2, -66, wb + 34, -30); c.quadraticCurveTo(wb / 2, -4, -30, -26); c.closePath();
+    c.fillStyle = col; c.fill(); c.strokeStyle = '#2a3a4a'; c.lineWidth = 2.5; c.stroke();
+    c.beginPath(); c.moveTo(-10, -22); c.quadraticCurveTo(wb / 2, -8, wb + 30, -28); c.quadraticCurveTo(wb / 2, -20, -10, -22); c.fillStyle = '#f2f2f2'; c.fill();
+    poly(c, [[-28, -30], [-50, -56], [-40, -30], [-50, -10]], col, '#2a3a4a', 2);
+    poly(c, [[wb / 2 - 10, -50], [wb / 2, -76], [wb / 2 + 16, -50]], col, '#2a3a4a', 2);
+    c.fillStyle = '#111'; c.beginPath(); c.arc(wb + 14, -38, 2.5, 0, TAU); c.fill();
+    for (let i = 0; i < 4; i++) poly(c, [[wb + 12 + i * 4, -28], [wb + 14 + i * 4, -24], [wb + 16 + i * 4, -28]], '#fff', null);
+    for (let i = 0; i < 3; i++) line(c, [[wb + 2 + i * 4, -42], [wb + i * 4, -34]], 1.5, '#2a3a4a');
+    wheel(c, 0, 0, T.rR, 'car', spin, '#999'); wheel(c, wb, 0, T.rF, 'car', spin, '#999');
+  },
+  rocket(c, v, spin) {
+    const T = v.type, wb = T.wb;
+    for (let i = 0; i < 3; i++) { c.fillStyle = ['#ff4a00', '#ffd21f', '#fff'][i]; const f = 30 - i * 9 + Math.sin(t * 40 + i) * 5; c.beginPath(); c.moveTo(-26, -40 + i * 4); c.lineTo(-26 - f, -30); c.lineTo(-26, -20 - i * 4); c.fill(); }
+    panel(c, [[-26, -42], [wb + 4, -42], [wb + 34, -30], [wb + 4, -18], [-26, -18]], v, '#f2f2f2');
+    poly(c, [[wb + 4, -42], [wb + 34, -30], [wb + 4, -18]], paintOf(v), '#222', 2);
+    poly(c, [[-20, -42], [-34, -58], [0, -42]], paintOf(v), '#222', 2); poly(c, [[-20, -18], [-34, -4], [0, -18]], paintOf(v), '#222', 2);
+    c.fillStyle = '#8fd0ff'; c.beginPath(); c.arc(wb - 14, -30, 6, 0, TAU); c.fill(); c.strokeStyle = '#555'; c.lineWidth = 2.5; c.stroke();
+    wheel(c, 0, 0, T.rR, 'caster', spin, '#999'); wheel(c, wb, 0, T.rF, 'caster', spin, '#999');
+  },
+  cow(c, v, spin) {
+    const T = v.type, wb = T.wb;
+    for (const x of [6, 16, wb - 12, wb - 2]) line(c, [[x, -26], [x < wb / 2 ? 0 : wb, 0]], 5, '#eee');
+    c.fillStyle = '#fafafa'; c.strokeStyle = '#222'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(wb / 2, -40, wb / 2 + 8, 17, 0, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = '#111'; for (const [x, y, r] of [[14, -44, 7], [36, -34, 6], [52, -46, 5], [26, -50, 4]]) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
+    c.fillStyle = '#ffb3c6'; c.beginPath(); c.ellipse(wb / 2 - 6, -24, 7, 4, 0, 0, TAU); c.fill();
+    line(c, [[-6, -46], [-16, -30]], 2.5, '#222');
+    c.fillStyle = '#fafafa'; c.beginPath(); c.ellipse(wb + 12, -54, 12, 10, 0.3, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = '#ffb3c6'; c.beginPath(); c.ellipse(wb + 20, -48, 6, 5, 0, 0, TAU); c.fill();
+    line(c, [[wb + 6, -62], [wb + 2, -72]], 3, '#e0d0a0'); line(c, [[wb + 14, -63], [wb + 16, -73]], 3, '#e0d0a0');
+    c.fillStyle = '#111'; c.beginPath(); c.arc(wb + 14, -57, 2, 0, TAU); c.fill();
+    wheel(c, 0, 0, T.rR, 'caster', spin, '#999'); wheel(c, wb, 0, T.rF, 'caster', spin, '#999');
+  },
+  dino(c, v, spin) {
+    const T = v.type, wb = T.wb, col = v.special ? paintOf(v) : '#4caf50';
+    for (const x of [10, wb - 10]) line(c, [[x, -26], [x < wb / 2 ? 0 : wb, 0]], 7, col);
+    c.beginPath(); c.moveTo(-50, -34); c.quadraticCurveTo(0, -60, wb / 2, -58); c.quadraticCurveTo(wb + 10, -56, wb + 10, -40); c.quadraticCurveTo(wb / 2, -18, 0, -30); c.closePath();
+    c.fillStyle = col; c.fill(); c.strokeStyle = '#1a4a1a'; c.lineWidth = 2.5; c.stroke();
+    for (let i = 0; i < 6; i++) poly(c, [[i * 12 - 10, -55 + (i < 2 ? 4 : 0)], [i * 12 - 4, -66], [i * 12 + 2, -56]], v.accent, '#1a4a1a', 1.5);
+    line(c, [[wb, -48], [wb + 12, -80]], 12, col);
+    c.beginPath(); c.ellipse(wb + 20, -84, 16, 9, 0.1, 0, TAU); c.fillStyle = col; c.fill(); c.stroke();
+    c.fillStyle = '#111'; c.beginPath(); c.arc(wb + 18, -88, 2.5, 0, TAU); c.fill();
+    for (let i = 0; i < 4; i++) poly(c, [[wb + 24 + i * 3, -78], [wb + 25 + i * 3, -74], [wb + 26 + i * 3, -78]], '#fff', null);
+    line(c, [[wb + 2, -40], [wb + 10, -34]], 3, col);
+    wheel(c, 0, 0, T.rR, 'caster', spin, '#999'); wheel(c, wb, 0, T.rF, 'caster', spin, '#999');
+  },
+  skateboard(c, v, spin) {
+    const T = v.type, wb = T.wb;
+    line(c, [[0, -4], [0, -8]], 3, '#bbb'); line(c, [[wb, -4], [wb, -8]], 3, '#bbb');
+    c.beginPath(); c.moveTo(-12, -16); c.quadraticCurveTo(-8, -10, 0, -10); c.lineTo(wb, -10); c.quadraticCurveTo(wb + 8, -10, wb + 12, -16);
+    c.strokeStyle = '#1a1a1a'; c.lineWidth = 6; c.stroke(); c.strokeStyle = paintOf(v); c.lineWidth = 3.5; c.stroke();
+    wheel(c, 0, 0, T.rR, 'caster', spin, v.accent); wheel(c, wb, 0, T.rF, 'caster', spin, v.accent);
+  },
+  lawnchair(c, v, spin) {
+    const T = v.type, wb = T.wb;
+    chrome(c, [[0, 0], [24, -22], [wb, 0]], 2.5); chrome(c, [[-2, -22], [30, -22]], 2.5); chrome(c, [[-2, -22], [-8, -58]], 2.5);
+    for (let i = 0; i < 4; i++) { line(c, [[-3 - i * 1.4, -26 - i * 8], [-5 - i * 1.4, -30 - i * 8]], 0.1, '#000'); rrect(c, -8 - i * 1.3, -30 - i * 8, 8, 5, 1, i % 2 ? paintOf(v) : v.accent, null); }
+    for (let i = 0; i < 4; i++) rrect(c, i * 7, -24, 6, 4, 1, i % 2 ? paintOf(v) : v.accent, null);
+    wheel(c, 0, 0, T.rR, 'caster', spin, '#999'); wheel(c, wb, 0, T.rF, 'caster', spin, '#999');
+  },
+  pizza(c, v, spin) {
+    const T = v.type, wb = T.wb;
+    poly(c, [[-14, -40], [-14, -10], [wb + 20, -24]], '#ffcc4d', '#b07a1a', 2.5);
+    rrect(c, -20, -42, 10, 34, 5, '#c8862e', '#7a4a10', 2);
+    c.fillStyle = '#c0392b'; for (const [x, y] of [[6, -30], [26, -22], [10, -16], [44, -24], [30, -32]]) { c.beginPath(); c.arc(x, y, 5, 0, TAU); c.fill(); }
+    wheel(c, 0, 0, T.rR, 'caster', spin, '#ddd'); wheel(c, wb, 0, T.rF, 'caster', spin, '#ddd');
+  },
+  wagon(c, v, spin) {
+    const T = v.type, wb = T.wb;
+    panel(c, [[-12, -30], [wb + 12, -30], [wb + 8, -8], [-8, -8]], v, v.special ? paintOf(v) : '#d6281e');
+    line(c, [[wb + 10, -12], [wb + 34, -32]], 3, '#222'); line(c, [[wb + 30, -36], [wb + 38, -28]], 4, '#222');
+    wheel(c, 0, 0, T.rR, 'car', spin, '#eee'); wheel(c, wb, 0, T.rF, 'car', spin, '#eee');
+  },
+});
+BODY_MAP.muscle = 'car';
+NEW_BODIES.moto = function (c, v, spin) {
+  const T = v.type, id = T.id, wb = T.wb, fy = T.rR - T.rF;
+  const sx = wb / 74, sy = T.rR / 22;
+  const elec = id === 'ebike', quad = id === 'quad', p = paintOf(v);
+  if (quad) { c.save(); c.globalAlpha = 0.55; wheel(c, 6, -3, T.rR, 'lug', spin, '#666'); wheel(c, wb + 6, fy - 3, T.rF, 'lug', spin, '#666'); c.restore(); }
+  wheel(c, 0, 0, T.rR, quad ? 'lug' : 'mx', spin, v.rim); wheel(c, wb, fy, T.rF, quad ? 'lug' : 'mx', spin, v.rim);
+  c.save(); c.scale(sx, sy);
+  const S = (pts, fill, st = '#111', w = 1.2) => poly(c, pts, fill, st, w);
+  // swingarm
+  S([[-2, -4], [30, -15], [32, -8], [0, 4]], elec ? '#1b1b1b' : '#9aa0a6');
+  if (elec) {
+    // Sur-Ron / Talaria frame: thick painted outline around a black battery
+    S([[24, -14], [34, -6], [30, -2], [20, -10]], p);
+    S([[52, -60], [61, -55], [45, -18], [37, -4], [25, -5], [17, -20], [15, -38], [24, -44]], p);
+    S([[25, -39], [50, -51], [41, -21], [33, -11], [24, -20]], '#141414', '#000', 1);
+    c.save(); c.translate(36, -30); c.rotate(-0.3); for (let i = 0; i < 3; i++) { c.fillStyle = '#1f1f1f'; c.fillRect(-6 + i * 5, -12, 2, 20); } c.restore();
+    c.fillStyle = '#fff'; c.font = 'bold 6px Arial'; c.textAlign = 'center'; c.fillText(v.name.startsWith('Talaria') ? 'TL' : v.name.startsWith('Sur-Ron') ? 'SR' : '', 36, -24);
+    c.fillStyle = '#2f2f2f'; c.beginPath(); c.arc(31, -9, 7, 0, TAU); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1; c.stroke();
+    c.fillStyle = v.accent; c.fillRect(35, -12, 1.5, 6); c.fillRect(37.5, -12, 1.5, 6);
+    // seat + tail
+    S([[-6, -45], [40, -51], [44, -47], [-2, -41]], '#111', '#000', 1);
+    S([[-38, -48], [-4, -46], [6, -41], [-8, -42]], p);
+    // front fender
+    S([[64, -38], [94, -38], [100, -33], [72, -31]], p);
+    // fork
+    line(c, [[53, -63], [70, -16]], 6.5, '#151515'); line(c, [[70, -16], [74, 0]], 4, '#c9c9c9');
+    S([[57, -55], [62, -64], [66, -56]], '#e6e6e6');
+  } else {
+    // gas dirt bike
+    S([[26, -28], [50, -32], [54, -10], [32, -6]], '#a9aeb3');
+    c.fillStyle = '#7a7f84'; for (let i = 0; i < 4; i++) c.fillRect(30 + i * 5, -26, 2, 16);
+    S([[34, -8], [46, -10], [50, -2], [36, -1]], '#5a5f64');
+    line(c, [[22, -12], [16, -34]], 5, '#222');
+    // big side plastics
+    S([[-40, -46], [16, -50], [28, -34], [14, -24], [-6, -36]], p);
+    S([[30, -46], [58, -56], [70, -60], [64, -38], [50, -22], [36, -26]], p);
+    c.fillStyle = 'rgba(0,0,0,0.15)'; c.beginPath(); c.moveTo(36, -26); c.lineTo(50, -22); c.lineTo(64, -38); c.lineTo(56, -36); c.closePath(); c.fill();
+    S([[-10, -47], [48, -55], [52, -50], [-6, -42]], '#151515', '#000', 1);
+    // front fender + plate
+    S([[64, -40], [92, -42], [100, -36], [72, -32]], '#f2f2f2');
+    S([[58, -60], [70, -66], [72, -52], [62, -48]], '#f2f2f2');
+    line(c, [[54, -64], [68, -26]], 6.5, '#151515'); line(c, [[68, -26], [74, 0]], 5, '#c99a2e');
+  }
+  if (quad) { S([[-30, -26], [26, -28], [24, -20], [-26, -18]], p); S([[50, -28], [96, -28], [94, -20], [52, -20]], p); }
+  c.restore();
+  // bars + grip ball like the scratch game
+  line(c, [[53 * sx, -63 * sy], [T.bar[0], T.bar[1]]], 3, '#2a2a2a');
+  c.fillStyle = '#0d0d0d'; c.beginPath(); c.arc(T.bar[0], T.bar[1], 4.2, 0, TAU); c.fill();
+  rrect(c, T.peg[0] - 5, T.peg[1] - 1, 10, 3.5, 1, '#777', '#111', 1);
+};
+// Scratch-style wheel: thick tire, coloured rim, crossed spokes
+const _wheel = wheel;
+wheel = function (c, x, y, r, style, spin = 0, rim = '#d9dde1') {
+  if (style !== 'mx') return _wheel(c, x, y, r, style, spin, rim);
+  c.save(); c.translate(x, y);
+  const g = c.createRadialGradient(0, 0, r * 0.6, 0, 0, r); g.addColorStop(0, '#2a2a2a'); g.addColorStop(1, '#0e0e0e');
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
+  c.fillStyle = '#3a3a3a'; c.beginPath(); c.arc(0, 0, r * 0.72, 0, TAU); c.fill();
+  c.strokeStyle = rim; c.lineWidth = r * 0.09; c.beginPath(); c.arc(0, 0, r * 0.68, 0, TAU); c.stroke();
+  c.strokeStyle = rim; c.lineWidth = 0.7;
+  for (let i = 0; i < 16; i++) { const a = spin + i * TAU / 16, d = i % 2 ? 0.9 : -0.9; c.beginPath(); c.moveTo(Math.cos(a) * r * 0.14, Math.sin(a) * r * 0.14); c.lineTo(Math.cos(a + d) * r * 0.66, Math.sin(a + d) * r * 0.66); c.stroke(); }
+  c.fillStyle = rim; c.beginPath(); c.arc(0, 0, r * 0.17, 0, TAU); c.fill(); c.fillStyle = '#222'; c.beginPath(); c.arc(0, 0, r * 0.07, 0, TAU); c.fill();
+  c.restore();
+};
+
+
+function drawBody(c, v, spin) {
+  const k = BODY_MAP[v.type.id] || v.type.id;
+  if (NEW_BODIES[k]) { wheel.newStyles = true; NEW_BODIES[k](c, v, spin); wheel.newStyles = false; }
+  else drawBodyOld(c, v, spin);
+}
+
+function drawHelmet(c) {
+  // black full-face helmet with red visor, facing right
+  c.beginPath();
+  c.moveTo(-11, 7); c.quadraticCurveTo(-15, -6, -6, -12); c.quadraticCurveTo(4, -17, 11, -9);
+  c.lineTo(14, -2); c.lineTo(13, 6); c.lineTo(15, 13); c.lineTo(6, 11); c.lineTo(-4, 11); c.closePath();
+  c.fillStyle = '#1e1e1e'; c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1.5; c.stroke();
+  c.beginPath(); c.moveTo(-15, -2); c.lineTo(-9, -6); c.lineTo(-10, 0); c.closePath(); c.fillStyle = '#2a2a2a'; c.fill(); // back spoiler
+  const g = c.createLinearGradient(5, -5, 13, 4); g.addColorStop(0, '#c23b4a'); g.addColorStop(1, '#5a0f1a');
+  c.beginPath(); c.moveTo(4, -5); c.quadraticCurveTo(12, -7, 14, -2); c.lineTo(13, 5); c.quadraticCurveTo(7, 6, 4, 4); c.closePath();
+  c.fillStyle = g; c.fill(); c.lineWidth = 2.2; c.strokeStyle = '#000'; c.stroke();
+  c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(6, -3, 3, 2);
+  line(c, [[-6, 9], [6, 9]], 1, '#333');
+}
+function drawRider(c, v, trick, time) {
+  const T = v.type;
+  if (T.kind === 'cab') return drawRiderOld(c, v, trick, time);
+  const shirt = '#b0b0b0', shorts = '#383838', skin = '#d89a5a', shoe = '#5c5c5c';
+  let hip = T.kind === 'stand' ? [T.peg[0] - 2, T.peg[1] - 32] : [T.seat[0], T.seat[1] - 4];
+  let footA = [T.peg[0], T.peg[1]], footB = [T.peg[0] - 4, T.peg[1] + 1];
+  let handA = [T.bar[0], T.bar[1]], handB = [T.bar[0] - 3, T.bar[1] + 1];
+  const sit = T.kind === 'sit';
+  let dir = sit ? [0.05, -1] : [T.bar[0] - hip[0], T.bar[1] - hip[1] - 55];
+  let dl = Math.hypot(dir[0], dir[1]); dir = [dir[0] / dl, dir[1] / dl];
+  let shoulder = [hip[0] + dir[0] * 26, hip[1] + dir[1] * 26];
+  let head = [shoulder[0] + dir[0] * 14 + 2, shoulder[1] + dir[1] * 14];
+  let facing = 1;
+  const pose = POSES[trick];
+  if (pose) { const o = pose(T, { hip, footA, footB, handA, handB, shoulder, head }); ({ hip, footA, footB, handA, handB, shoulder, head } = o); if (o.facing) facing = o.facing; }
+  const bend = (a, b, k, half = 13) => { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; const o = Math.sqrt(Math.max(0, half * half - (L / 2) * (L / 2))) * k; return [mx + (dy / L) * o, my - (dx / L) * o]; };
+  const kneeB = bend(hip, footB, 1, 14), kneeA = bend(hip, footA, 1, 14);
+  const elbA = bend(shoulder, handA, -0.6, 12), elbB = bend(shoulder, handB, -0.6, 12);
+  const leg = (knee, foot, far) => {
+    const k2 = lerp2(hip, knee, 1.1);
+    limb(c, [hip, k2], 10, far ? '#2a2a2a' : shorts);
+    limb(c, [knee, foot], 6.5, far ? '#b07a45' : skin);
+    c.save(); c.translate(foot[0], foot[1]); poly(c, [[-4, -4], [6, -3], [11, 2], [-4, 3]], far ? '#444' : shoe, '#111', 1.2); c.restore();
+  };
+  const arm = (elb, hand, far) => {
+    limb(c, [shoulder, lerp2(shoulder, elb, 0.75)], 7, far ? '#8a8a8a' : shirt);
+    limb(c, [lerp2(shoulder, elb, 0.7), elb, hand], 5.5, far ? '#b07a45' : skin);
+    c.fillStyle = '#1a1a1a'; c.beginPath(); c.arc(hand[0], hand[1], 3.6, 0, TAU); c.fill();
+  };
+  leg(kneeB, footB, true); arm(elbB, handB, true);
+  // torso: t-shirt
+  const nx = -dir[1], ny = dir[0];
+  poly(c, [[hip[0] - nx * 7, hip[1] - ny * 7], [hip[0] + nx * 8, hip[1] + ny * 8], [shoulder[0] + nx * 7, shoulder[1] + ny * 7], [shoulder[0] - nx * 8, shoulder[1] - ny * 8]], shirt, '#222', 1.5);
+  c.fillStyle = shirt; c.beginPath(); c.arc(shoulder[0], shoulder[1], 7.5, 0, TAU); c.fill(); c.strokeStyle = '#222'; c.lineWidth = 1.5; c.stroke();
+  leg(kneeA, footA, false);
+  c.save(); c.translate(head[0], head[1]); c.scale(facing, 1); c.rotate(Math.atan2(dir[1], dir[0]) * 0.15 + 0.2); drawHelmet(c); c.restore();
+  arm(elbA, handA, false);
+}
+
+function lerp2(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t)]; }
+function shade(col) { return col.replace(/(\d+)%\)$/, (m, l) => Math.max(15, l - 15) + '%)'); }
+const POSES = {
+  a: (T, o) => ({ ...o, handA: [o.shoulder[0] - 4, o.shoulder[1] - 24], handB: [o.shoulder[0] + 8, o.shoulder[1] - 22] }),
+  s: (T, o) => { const hip = [o.hip[0] - 10, o.hip[1] - 14]; const sh = [o.handA[0] - 18, o.handA[1] - 6]; return { ...o, hip, footA: [hip[0] - 32, hip[1] - 6], footB: [hip[0] - 30, hip[1] - 2], shoulder: sh, head: [sh[0] + 10, sh[1] - 8] }; },
+  d: (T, o) => { const s = T.seat || T.peg; const hip = [s[0] + 4, s[1] - 30]; const sh = [hip[0] + 6, hip[1] - 26]; return { ...o, hip, footA: [s[0] + 2, s[1] - 2], footB: [s[0] - 2, s[1] - 2], shoulder: sh, head: [sh[0] + 3, sh[1] - 14] }; },
+  f: (T, o) => { const s = T.seat || T.peg; const hip = [s[0] + 6, s[1] - 18]; const sh = [hip[0] + 10, hip[1] - 24]; return { ...o, hip, footA: [s[0] - 6, s[1] - 2], footB: [s[0] - 14, s[1] + 8], shoulder: sh, head: [sh[0] + 5, sh[1] - 12] }; },
+  w: (T, o) => ({ ...o, shoulder: [T.bar[0] - 12, T.bar[1] - 8], head: [T.bar[0] - 1, T.bar[1] - 12] }),
+  e: (T, o) => ({ ...o, footA: [o.hip[0] + 32, o.hip[1] - 12] }),
+  q: (T, o) => ({ ...o, footA: [o.hip[0] + 30, o.hip[1] + 6], footB: [o.hip[0] + 26, o.hip[1] + 10], handB: [o.handA[0] - 6, o.handA[1] + 6] }),
+  r: (T, o) => ({ ...o, footA: [T.bar[0] + 6, T.bar[1] - 4], footB: [T.bar[0] + 2, T.bar[1] - 2], handA: [o.hip[0] + 4, o.hip[1] + 4], handB: [o.hip[0], o.hip[1] + 4] }),
+  z: (T, o) => ({ ...o, footA: [o.hip[0] + 18, o.hip[1] + 24], footB: [o.hip[0] + 12, o.hip[1] + 26] }),
+  x: (T, o) => { const hip = o.hip; const sh = [hip[0] - 6, hip[1] - 26]; return { ...o, facing: -1, shoulder: sh, head: [sh[0] - 2, sh[1] - 14], footA: [hip[0] - 18, hip[1] + 20], footB: [hip[0] - 14, hip[1] + 22], handA: [hip[0] + 2, hip[1] + 6], handB: [o.handA[0], o.handA[1]] }; },
+  v: (T, o) => { const hip = [T.peg[0], T.peg[1] - 34]; const sh = [hip[0] + 2, hip[1] - 26]; return { ...o, hip, footA: T.peg, footB: [T.peg[0] - 3, T.peg[1]], shoulder: sh, head: [sh[0] + 2, sh[1] - 14], handA: [sh[0] + 24, sh[1] - 4], handB: [sh[0] - 22, sh[1] - 4] }; },
+  t: (T, o) => { const hip = [T.peg[0] + 2, T.peg[1] - 34]; const sh = [hip[0] + 8, hip[1] - 25]; return { ...o, hip, footA: T.peg, footB: [T.peg[0] - 3, T.peg[1]], shoulder: sh, head: [sh[0] + 4, sh[1] - 13], handB: [sh[0] - 6, sh[1] - 22] }; },
+};
+
 function drawVehicle(c, v, angle, trick, spin, withRider = true) {
   c.save();
   c.rotate(-angle);
@@ -608,70 +1330,88 @@ function drawCloud(x, y, s) {
 }
 function hillY(wx, amp, freq, seed) { return Math.sin(wx * freq + seed) * amp + Math.sin(wx * freq * 2.3 + seed * 2) * amp * 0.4; }
 
-function drawWorld(camX) {
-  const ground = H * 0.74;
-  const g = ctx.createLinearGradient(0, 0, 0, ground);
-  g.addColorStop(0, '#3fb4ee'); g.addColorStop(1, '#bde9ff');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, ground);
-  // sun
-  ctx.fillStyle = '#ffe14a'; ctx.beginPath(); ctx.arc(W - 120, 90, 42, 0, TAU); ctx.fill();
-  // clouds
-  for (const cl of CLOUDS) { const cx = ((cl.x - camX * 0.08) % (W + 300) + W + 300) % (W + 300) - 150; drawCloud(cx, cl.y, cl.s); }
-  // far hills
-  for (const [par, amp, fr, seed, col, base] of [[0.15, 40, 0.004, 1, '#7fcf8a', ground - 70], [0.35, 26, 0.007, 4, '#58b866', ground - 30]]) {
-    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, ground);
-    for (let sx = 0; sx <= W + 10; sx += 10) ctx.lineTo(sx, base + hillY(sx + camX * par, amp, fr, seed));
-    ctx.lineTo(W, ground); ctx.closePath(); ctx.fill();
-  }
-  // trees / poles (parallax 0.6)
-  const tp = 0.6, spacing = 180;
-  const start = Math.floor((camX * tp) / spacing) - 1;
-  for (let i = start; i < start + W / spacing + 3; i++) {
-    const sx = i * spacing - camX * tp;
-    const r = mulberry32(i * 31 + 5)();
-    if (r < 0.55) {
-      ctx.fillStyle = '#7a4a24'; ctx.fillRect(sx - 5, ground - 50, 10, 50);
-      ctx.fillStyle = r < 0.3 ? '#2e9e44' : '#3cb553';
-      ctx.beginPath(); ctx.arc(sx, ground - 62, 26, 0, TAU); ctx.arc(sx - 16, ground - 48, 18, 0, TAU); ctx.arc(sx + 16, ground - 48, 18, 0, TAU); ctx.fill();
-    } else if (r < 0.75) {
-      ctx.fillStyle = '#888'; ctx.fillRect(sx - 3, ground - 110, 6, 110);
-      ctx.fillStyle = '#666'; ctx.fillRect(sx - 3, ground - 112, 26, 6);
-      ctx.fillStyle = '#ffe680'; ctx.fillRect(sx + 16, ground - 106, 8, 4);
-    } else {
-      ctx.fillStyle = '#c94'; ctx.fillRect(sx - 30, ground - 40, 60, 40);
-      ctx.fillStyle = '#a33'; ctx.beginPath(); ctx.moveTo(sx - 36, ground - 40); ctx.lineTo(sx, ground - 64); ctx.lineTo(sx + 36, ground - 40); ctx.fill();
-      ctx.fillStyle = '#bde9ff'; ctx.fillRect(sx - 20, ground - 30, 12, 12); ctx.fillStyle = '#5a3a1a'; ctx.fillRect(sx + 6, ground - 26, 12, 26);
+function makeBuilding(i, layer) {
+  const r = mulberry32(i * 7919 + layer * 104729);
+  const w = 50 + r() * 90, h = (layer ? 90 : 120) + r() * (layer ? 160 : 200), gap = r() * 14;
+  const kinds = layer ? [0, 0, 0, 0, 1, 2, 3, 4, 5, 0] : [6];
+  return { w, h, gap, kind: kinds[Math.floor(r() * kinds.length)], r2: r() };
+}
+const BLD = [[], []];
+function building(layer, i) { const L = BLD[layer]; return L[i] || (L[i] = makeBuilding(i, layer)); }
+function drawSkyline(camX, horizon, layer, par) {
+  // buildings are laid end to end; each layer repeats every 40 buildings
+  const L = []; let total = 0; for (let i = 0; i < 40; i++) { const b = building(layer, i); L.push([total, b]); total += b.w + b.gap; }
+  const off = ((camX * par) % total + total) % total;
+  for (let rep = -1; rep < 2; rep++) for (const [bx0, b] of L) {
+    const sx = bx0 - off + rep * total;
+    if (sx > W || sx + b.w < 0) continue;
+    const top = horizon - b.h;
+    if (layer === 0) { ctx.fillStyle = '#3b2c5e'; ctx.fillRect(sx, top, b.w, b.h); continue; }
+    switch (b.kind) {
+      case 0: ctx.fillStyle = '#050505'; ctx.fillRect(sx, top, b.w, b.h); break;
+      case 1: { // light blue, lit windows
+        ctx.fillStyle = '#b9c3e6'; ctx.fillRect(sx, top, b.w, b.h); ctx.fillStyle = '#e9ecf8'; ctx.fillRect(sx + b.w - 5, top, 5, b.h);
+        for (let yy = top + 8; yy < horizon - 6; yy += 9) for (let xx = sx + 6; xx < sx + b.w - 10; xx += 8) { ctx.fillStyle = mulberry32(xx * 3 + yy)() < 0.8 ? '#c9c36a' : '#6a6a7a'; ctx.fillRect(xx, yy, 5, 5); }
+        break; }
+      case 2: { // dark tower with grid
+        ctx.fillStyle = '#262626'; ctx.fillRect(sx, top, b.w, b.h); ctx.fillStyle = '#333'; ctx.fillRect(sx + b.w * 0.7, top, b.w * 0.3, b.h);
+        ctx.fillStyle = '#111'; for (let yy = top + 6; yy < horizon; yy += 6) for (let xx = sx + 6; xx < sx + b.w - 4; xx += 6) ctx.fillRect(xx, yy, 3, 3);
+        break; }
+      case 3: { // striped white skyscraper with red roof
+        ctx.fillStyle = '#2a2a2a'; ctx.fillRect(sx, top, b.w, b.h);
+        for (let yy = top + 10; yy < horizon; yy += 14) { ctx.fillStyle = '#b5b5b5'; ctx.beginPath(); ctx.moveTo(sx, yy); ctx.lineTo(sx + b.w, yy - 4); ctx.lineTo(sx + b.w, yy + 2); ctx.lineTo(sx, yy + 6); ctx.fill(); }
+        ctx.fillStyle = '#d0021b'; ctx.beginPath(); ctx.moveTo(sx, top + 4); ctx.lineTo(sx + b.w * 0.4, top - 4); ctx.lineTo(sx + b.w, top + 2); ctx.lineTo(sx + b.w, top + 6); ctx.lineTo(sx, top + 8); ctx.fill();
+        break; }
+      case 4: { // short brown striped
+        const hh = Math.min(b.h, 70), tt = horizon - hh; ctx.fillStyle = '#2b2620'; ctx.fillRect(sx, tt, b.w, hh);
+        for (let yy = tt + 4; yy < horizon; yy += 12) { ctx.fillStyle = '#8e8468'; ctx.fillRect(sx, yy, b.w, 6); }
+        break; }
+      case 5: { // teal glass block
+        const hh = Math.min(b.h, 70), tt = horizon - hh; ctx.fillStyle = '#6f8a96'; ctx.fillRect(sx, tt, b.w, hh);
+        ctx.fillStyle = '#2b3a42'; for (let yy = tt + 4; yy < horizon; yy += 10) for (let xx = sx + 3; xx < sx + b.w - 3; xx += 10) ctx.fillRect(xx, yy, 7, 7);
+        break; }
     }
   }
-  // grass + road
-  ctx.fillStyle = '#4caf50'; ctx.fillRect(0, ground, W, 14);
-  ctx.fillStyle = '#555'; ctx.fillRect(0, ground + 14, W, H - ground);
-  ctx.fillStyle = '#444'; ctx.fillRect(0, ground + 14, W, 6);
-  ctx.fillStyle = '#fff';
-  const dash = 80, off = ((camX % dash) + dash) % dash;
-  for (let sx = -off; sx < W; sx += dash) ctx.fillRect(sx, ground + 62, 44, 7);
-  ctx.fillStyle = '#ddd'; ctx.fillRect(0, ground + 100, W, 4);
-  // distance signs every 100m
-  const signEvery = 100 * PX_PER_M;
-  const firstSign = Math.floor(camX / signEvery);
-  for (let i = firstSign; i < firstSign + W / signEvery + 2; i++) {
+}
+function drawWorld(camX) {
+  const horizon = H * 0.42, wallBot = H * 0.6, roadY = H * 0.95;
+  const g = ctx.createLinearGradient(0, 0, 0, horizon);
+  g.addColorStop(0, '#1a1336'); g.addColorStop(0.55, '#4a3a7a'); g.addColorStop(1, '#8f6fbf');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, horizon);
+  drawSkyline(camX * ZOOM, horizon, 0, 0.05);
+  drawSkyline(camX * ZOOM, horizon, 1, 0.12);
+  // khaki wall / sidewalk
+  ctx.fillStyle = '#757060'; ctx.fillRect(0, horizon, W, wallBot - horizon);
+  ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(0, wallBot - 6, W, 6);
+  const jw = 160, joff = ((camX * ZOOM * 0.7) % jw + jw) % jw;
+  ctx.fillStyle = 'rgba(0,0,0,0.08)'; for (let sx = -joff; sx < W; sx += jw) ctx.fillRect(sx, horizon, 2, wallBot - horizon);
+  // road
+  ctx.fillStyle = '#454545'; ctx.fillRect(0, wallBot, W, H - wallBot);
+  ctx.fillStyle = '#3c3c3c'; ctx.fillRect(0, wallBot, W, 6);
+  ctx.fillStyle = '#c4c4c4'; ctx.fillRect(0, wallBot + 6, W, 7);
+  const dash = 520, off = ((camX * ZOOM) % dash + dash) % dash;
+  ctx.fillStyle = '#b8b8b8';
+  for (let sx = -off; sx < W + dash; sx += dash) ctx.fillRect(sx, H * 0.79, 260, 18);
+  ctx.fillStyle = '#111'; ctx.fillRect(0, H * 0.975, W, H);
+  // distance markers painted on the wall
+  const signEvery = 100 * PX_PER_M * ZOOM, wx = camX * ZOOM;
+  const first = Math.floor(wx / signEvery);
+  ctx.textAlign = 'center';
+  for (let i = first; i < first + W / signEvery + 2; i++) {
     if (i <= 0) continue;
-    const sx = i * signEvery - camX + 260;
-    ctx.fillStyle = '#ddd'; ctx.fillRect(sx - 2, ground - 40, 4, 54);
-    rrect(ctx, sx - 28, ground - 62, 56, 26, 5, '#29b34a');
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 15px Arial'; ctx.textAlign = 'center'; ctx.fillText(i * 100 + 'm', sx, ground - 44);
+    const sx = i * signEvery - wx + BIKE_X;
+    ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = 'bold 28px Arial'; ctx.fillText(i * 100 + 'm', sx, horizon + 50);
+    ctx.fillRect(sx - 1, horizon + 60, 2, wallBot - horizon - 66);
   }
-  // best distance flag
   if (save.best > 0) {
-    const sx = save.best * PX_PER_M - camX + 260;
+    const sx = save.best * PX_PER_M * ZOOM - wx + BIKE_X;
     if (sx > -50 && sx < W + 50) {
-      ctx.fillStyle = '#222'; ctx.fillRect(sx - 2, ground - 70, 4, 84);
-      poly(ctx, [[sx + 2, ground - 70], [sx + 40, ground - 60], [sx + 2, ground - 50]], '#e8262b', '#222', 2);
-      ctx.fillStyle = '#222'; ctx.font = 'bold 12px Arial'; ctx.textAlign = 'center'; ctx.fillText('BEST', sx, ground - 74);
+      ctx.fillStyle = '#ff3b30'; ctx.fillRect(sx - 3, horizon + 10, 6, wallBot - horizon - 10);
+      txt('BEST', sx, horizon + 8, 18, '#ff3b30', 'center', 3);
     }
   }
   ctx.textAlign = 'left';
-  return ground + 36; // road surface y where wheels sit
+  return roadY;
 }
 
 function txt(s, x, y, size, col = '#fff', align = 'left', stroke = 4) {
@@ -699,6 +1439,13 @@ function drawHUD() {
   const na = frac(Math.min(ang, CRASH_ANGLE));
   line(ctx, [[mx, my], [mx + Math.cos(na) * (R + 4), my + Math.sin(na) * (R + 4)]], 4, '#fff');
   txt('WHEELIE', mx, my + 22, 14, '#fff', 'center', 3);
+  // speedometer
+  { const sx = W - 80, sy = H - 66, SR = 50, mph = curSpeed / PX_PER_M * 2.237, max = 100;
+    ctx.fillStyle = 'rgba(20,20,20,0.85)'; ctx.beginPath(); ctx.arc(sx, sy, SR + 8, 0, TAU); ctx.fill(); ctx.strokeStyle = '#ddd'; ctx.lineWidth = 3; ctx.stroke();
+    for (let i = 0; i <= 10; i++) { const a = Math.PI * 0.75 + i / 10 * Math.PI * 1.5; line(ctx, [[sx + Math.cos(a) * (SR - 8), sy + Math.sin(a) * (SR - 8)], [sx + Math.cos(a) * SR, sy + Math.sin(a) * SR]], i % 5 ? 2 : 3.5, i > 7 ? '#ff5050' : '#fff'); }
+    const na2 = Math.PI * 0.75 + Math.min(1, mph / max) * Math.PI * 1.5;
+    line(ctx, [[sx, sy], [sx + Math.cos(na2) * (SR - 6), sy + Math.sin(na2) * (SR - 6)]], 3.5, '#ff3b30');
+    txt(Math.round(mph) + '', sx, sy + 26, 22, '#fff', 'center', 3); txt('MPH', sx, sy + 42, 11, '#aaa', 'center', 2); }
   if (curWheelie > 1) txt(`${Math.floor(curWheelie)} m wheelie`, 140, H - 82, 20, '#7dff7a');
   if (combo > 0) txt(`Combo: ${Math.floor(combo)}${comboTricks.size > 1 ? '  x' + (1 + (comboTricks.size - 1) * 0.5) : ''}`, 140, H - 56, 20, '#ffe14a');
   if (activeTrick) txt(TRICKS[activeTrick].name, W / 2, H * 0.32, 32, '#7dff7a', 'center', 5);
@@ -710,42 +1457,45 @@ function drawHUD() {
     txt(p.text, W / 2, py - (1.4 - p.life) * 30, p.big ? 28 : 22, p.col, 'center', 4);
     py += 32; ctx.globalAlpha = 1;
   }
-  if (state === 'ride' && x < 400) txt('Hold SPACE to wheelie!  A S D F W E = tricks', W / 2, H * 0.5, 20, '#fff', 'center');
+  if (state === 'ride' && x < 400) txt('Hold SPACE to wheelie · B = auto balance · C = auto combo · → faster', W / 2, H * 0.5, 20, '#fff', 'center');
 }
 
+let ZOOM = 2.6, BIKE_X = 300;
+function computeZoom(v) {
+  const T = v.type, span = T.wb + T.rR + T.rF + 60;
+  ZOOM = Math.max(1.2, Math.min(3.0, (W * 0.42) / span, (H * 0.74) / (T.wb + T.rF * 2 + 70)));
+  BIKE_X = Math.max(140, W * 0.2) + T.rR * ZOOM;
+}
+function drawCrashedRider(c) {
+  limb(c, [[0, 0], [0, -24]], 12, '#b0b0b0');
+  limb(c, [[0, 0], [-10, 14]], 8, '#3a3a3a'); limb(c, [[-10, 14], [-6, 30]], 6, '#d89a5a');
+  limb(c, [[0, 0], [10, 14]], 8, '#3a3a3a'); limb(c, [[10, 14], [16, 28]], 6, '#d89a5a');
+  limb(c, [[0, -22], [-14, -10]], 6, '#d89a5a'); limb(c, [[0, -22], [16, -30]], 6, '#d89a5a');
+  c.save(); c.translate(0, -36); drawHelmet(c); c.restore();
+}
 function render() {
   ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+  const v0 = state === 'menu' ? (VEHICLES[save.equipped] || VEHICLES[0]) : bike;
+  computeZoom(v0);
   const camX = x;
   const road = drawWorld(camX);
-  const bx = 260;
+  const bx = BIKE_X;
+  const Z = ZOOM;
   if (state === 'menu') {
-    // idle bike rolling for menu background
-    const v = VEHICLES[save.equipped] || VEHICLES[0];
-    ctx.save(); ctx.translate(bx, road - v.type.rR); drawVehicle(ctx, v, 0.6 + Math.sin(t * 2) * 0.15, null, -t * 10); ctx.restore();
+    ctx.save(); ctx.translate(bx, road - v0.type.rR * Z); ctx.scale(Z, Z); drawVehicle(ctx, v0, 0.6 + Math.sin(t * 2) * 0.15, null, -t * 10); ctx.restore();
     x += 120 / 60;
     return;
   }
-  // particles (world-relative to bike)
-  for (const p of particles) { ctx.globalAlpha = Math.max(0, p.life * 1.5); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(bx + p.x, road + p.y, 4, 0, TAU); ctx.fill(); }
+  for (const p of particles) { ctx.globalAlpha = Math.max(0, p.life * 1.5); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(bx + p.x * Z, road + p.y * Z, 3 * Z, 0, TAU); ctx.fill(); }
   ctx.globalAlpha = 1;
-  // shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(bx + bike.type.wb / 2, road + 2, bike.type.wb / 2 + 20, 5, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(bx + bike.type.wb / 2 * Z, road + 2, (bike.type.wb / 2 + 20) * Z, 6, 0, 0, TAU); ctx.fill();
   const spin = -x / (bike.type.rR);
   if (state === 'ride') {
-    ctx.save(); ctx.translate(bx, road - bike.type.rR); drawVehicle(ctx, bike, ang, activeTrick, spin); ctx.restore();
+    ctx.save(); ctx.translate(bx, road - bike.type.rR * Z); ctx.scale(Z, Z); drawVehicle(ctx, bike, ang, activeTrick, spin); ctx.restore();
   } else if (state === 'dead') {
-    ctx.save(); ctx.translate(bx + wreck.x, road - bike.type.rR); drawVehicle(ctx, bike, wreck.ang, null, spin, bike.type.kind === 'cab'); ctx.restore();
-    if (bike.type.kind !== 'cab') {
-      ctx.save(); ctx.translate(bx + rider.x, road + rider.y); ctx.rotate(rider.rot);
-      const skin = '#f2c79b';
-      line(ctx, [[0, 0], [0, -24]], 11, bike.rider);
-      line(ctx, [[0, 0], [-10, 16], [-6, 30]], 7, '#2a3a6a'); line(ctx, [[0, 0], [10, 16], [16, 28]], 7, '#2a3a6a');
-      line(ctx, [[0, -22], [-14, -10]], 5.5, bike.rider); line(ctx, [[0, -22], [16, -30]], 5.5, bike.rider);
-      ctx.beginPath(); ctx.arc(0, -36, 9, 0, TAU); ctx.fillStyle = skin; ctx.fill(); ctx.strokeStyle = '#222'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.beginPath(); ctx.arc(0, -37, 10, Math.PI * 0.95, Math.PI * 2.15); ctx.closePath(); ctx.fillStyle = bike.accent; ctx.fill(); ctx.stroke();
-      ctx.restore();
-    }
-    if (deadTimer < 1.2) txt('OUCH!', W / 2, H * 0.4, 50, '#ff5050', 'center', 6);
+    ctx.save(); ctx.translate(bx + wreck.x * Z, road - bike.type.rR * Z); ctx.scale(Z, Z); drawVehicle(ctx, bike, wreck.ang, null, spin, bike.type.kind === 'cab'); ctx.restore();
+    if (bike.type.kind !== 'cab') { ctx.save(); ctx.translate(bx + rider.x * Z, road + rider.y * Z); ctx.scale(Z, Z); ctx.rotate(rider.rot); drawCrashedRider(ctx); ctx.restore(); }
+    if (deadTimer < 1.2) txt('OUCH!', W / 2, H * 0.3, 50, '#ff5050', 'center', 6);
   }
   drawHUD();
 }
@@ -837,7 +1587,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__wheelie = { VEHICLES, get state() { return state; }, get ang() { return ang; }, keys, save };
+window.__wheelie = { drawVehicle, VEHICLES, get state() { return state; }, get ang() { return ang; }, keys, save };
 })();
 </script>
 </body>
