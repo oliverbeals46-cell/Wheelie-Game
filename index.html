@@ -496,16 +496,16 @@ function update(dt) {
     }
     ang += angVel * dt;
     // fender scrape: tail drags on the road and throws sparks
-    if (scrapeAng && ang >= scrapeAng) {
+    if (scrapeAng && ang >= scrapeAng && !(angVel > 1.6 && !scraping)) {
       ang = scrapeAng; if (angVel > 0) angVel = 0;
       if (!scraping) { popup('FENDER SCRAPE!', '#ffb21f', true); beep(220, 0.15, 'sawtooth', 0.08); }
       scraping = true;
-      if (gas) scrapeTime += dt; else scrapeTime = Math.max(0, scrapeTime - dt * 2);
+      if (gas) scrapeTime += dt; else scrapeTime = Math.max(0, scrapeTime - dt * 0.5);
       combo += 35 * dt; comboTricks.add('scrape');
       const tp = tailPoint(bike.type), ca = Math.cos(ang), sa = Math.sin(ang);
       const tx = tp[0] * ca + tp[1] * sa, ty = -bike.type.rR + (-tp[0] * sa + tp[1] * ca);
       for (let i = 0; i < 4; i++) particles.push({ x: tx, y: Math.min(0, ty), vx: -120 - Math.random() * 260, vy: -60 - Math.random() * 180, life: 0.25 + Math.random() * 0.3, c: Math.random() < 0.5 ? '#ffe14a' : '#ff8a00', s: 1.4 + Math.random() * 1.4 });
-      if (scrapeTime > 2.2) { popup('Too far back!', '#ff5050', true); crash(); return; }
+      if (scrapeTime > 0.8) { popup('Too far back!', '#ff5050', true); scraping = false; scrapeAng = null; angVel = 3; }
     } else { scraping = false; scrapeTime = Math.max(0, scrapeTime - dt); }
     // 12 O'Clock bonus: hold right at the balance point
     if (Math.abs(ang - B) < 0.1) { twelveTimer += dt; if (twelveTimer > 1.2) { twelveTimer = -1.5; combo += 60; comboTricks.add('12'); popup("12 O'CLOCK! +60", '#ffe14a', true); beep(990, 0.1, 'triangle'); } }
@@ -1627,7 +1627,7 @@ function drawHUD() {
   if (curWheelie > 1) txt(`${Math.floor(curWheelie)} m wheelie`, 140, H - 82, 20, '#7dff7a');
   if (combo > 0) txt(`Combo: ${Math.floor(combo)}${comboTricks.size > 1 ? '  x' + (1 + (comboTricks.size - 1) * 0.5) : ''}`, 140, H - 56, 20, '#ffe14a');
   if (activeTrick) txt(TRICKS[activeTrick].name, W / 2, H * 0.32, 32, '#7dff7a', 'center', 5);
-  if (((scraping && scrapeTime > 1) || ang > CRASH_ANGLE - 0.3) && state === 'ride' && Math.floor(t * 8) % 2) txt('TOO FAR BACK!', W / 2, H * 0.4, 30, '#ff5050', 'center', 5);
+  if (((scraping && scrapeTime > 0.35) || ang > CRASH_ANGLE - 0.3) && state === 'ride' && Math.floor(t * 8) % 2) txt('TOO FAR BACK!', W / 2, H * 0.4, 30, '#ff5050', 'center', 5);
   // popups
   let py = H * 0.22;
   for (const p of popups) {
