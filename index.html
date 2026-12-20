@@ -116,7 +116,7 @@ const TYPES = [
   { id: 'bmx', name: 'BMX', rR: 17, rF: 17, wb: 58, P: 5.0, G: 3.4, B: 1.32, spd: 300, kind: 'bike', seat: [16, -32], bar: [50, -44], peg: [27, -4] },
   { id: 'mtb', name: 'Mountain Bike', rR: 20, rF: 20, wb: 66, P: 5.0, G: 3.5, B: 1.30, spd: 320, kind: 'bike', seat: [18, -40], bar: [56, -48], peg: [30, -4] },
   { id: 'dirt', name: 'Dirt Bike', rR: 22, rF: 22, wb: 92, P: 5.6, G: 3.9, B: 1.28, spd: 390, kind: 'moto', seat: [20, -45], bar: [58, -58], peg: [38, -8] },
-  { id: 'ebike', name: 'Electric Dirt Bike', rR: 20, rF: 20, wb: 79, P: 5.8, G: 3.9, B: 1.30, spd: 410, kind: 'moto', seat: [17, -38], bar: [50, -49], peg: [34, -6] },
+  { id: 'ebike', name: 'Electric Dirt Bike', rR: 20, rF: 20, wb: 96, P: 5.8, G: 3.9, B: 1.30, spd: 410, kind: 'moto', seat: [22, -42], bar: [62, -56], peg: [44, -5] },
   { id: 'sport', name: 'Sport Bike', rR: 20, rF: 20, wb: 80, P: 5.8, G: 4.1, B: 1.25, spd: 460, kind: 'moto', seat: [20, -36], bar: [60, -40], peg: [30, -10] },
   { id: 'chopper', name: 'Chopper', rR: 21, rF: 19, wb: 100, P: 5.6, G: 4.0, B: 1.20, spd: 370, kind: 'moto', seat: [26, -28], bar: [70, -60], peg: [52, -10] },
   { id: 'minimoto', name: 'Mini Moto', rR: 14, rF: 14, wb: 58, P: 5.0, G: 3.4, B: 1.34, spd: 270, kind: 'moto', seat: [14, -33], bar: [40, -42], peg: [24, -5] },
@@ -402,7 +402,7 @@ const CRASH_ANGLE = 1.95;
 
 function tailPoint(T) {
   if (T.kind === 'cab' || T.id === 'bmx' || T.id === 'mtb' || T.id === 'penny') return null;
-  if (T.id === 'ebike') return [-16 * T.wb / 79, -34.5 * T.rR / 20];
+  if (T.id === 'ebike') return [-6 * T.wb / 96, -39 * T.rR / 20];
   if (T.id === 'dirt' || T.id === 'minimoto' || T.id === 'quad') return [-19 * T.wb / 92, -41.5 * T.rR / 22];
   return [-T.rR * 1.2, -T.rR * 1.5];
 }
@@ -1356,6 +1356,55 @@ NEW_BODIES.moto = function (c, v, spin) {
   c.fillStyle = '#888'; c.beginPath(); c.arc(T.bar[0] + 3, T.bar[1] + 0.5, 1.2, 0, TAU); c.fill();
   rrect(c, T.peg[0] - 4, T.peg[1] - 1, 8, 3, 1.5, '#666', '#111', 0.8);
 };
+
+// ===== Tall Sur-Ron / Talaria (from the photos) =====
+NEW_BODIES.moto = (function (prev) {
+  return function (c, v, spin) {
+    const T = v.type; if (T.id !== 'ebike') return prev(c, v, spin);
+    const wb = T.wb, fy = T.rR - T.rF, p = paintOf(v), pl = plasticsOf(v);
+    const NW = 96, sx = wb / NW, sy = T.rR / 20;
+    wheel(c, 0, 0, T.rR, 'mx', spin, v.rim); wheel(c, wb, fy, T.rF, 'mx', spin, v.rim);
+    c.save(); c.scale(sx, sy); c.lineJoin = 'round'; c.lineCap = 'round';
+    const sw = v.id % 2 ? p : '#141414';
+    // swingarm (long, rounded, with cut-out)
+    shape(c, [['M', -2, -3.4], ['Q', 17, -8, 36, -11.5], ['Q', 40, -8.5, 37.5, -5], ['Q', 18, -0.5, -1, 3.6], ['Q', -4.5, 0, -2, -3.4]], sw);
+    shape(c, [['M', 10, -3.8], ['Q', 20, -6.4, 29, -7.6], ['Q', 20, -4, 10, -1.8]], 'rgba(255,255,255,0.13)', null);
+    // battery: tall black block filling the frame
+    shape(c, [['M', 32, -36], ['Q', 48, -41, 64, -43], ['Q', 62, -24, 52, -6], ['Q', 46, -1, 40, -3], ['Q', 33, -8, 33, -14], ['Q', 31, -26, 32, -36]], '#141414', '#000');
+    c.fillStyle = '#1f1f1f'; for (let i = 0; i < 3; i++) c.fillRect(39 + i * 6, -33, 1.3, 22);
+    c.fillStyle = v.accent; c.fillRect(36, -35, 24, 1.2);
+    shape(c, [['M', 50, -22], ['L', 53.5, -16], ['L', 46.5, -16]], '#fff', null); shape(c, [['M', 50, -19.6], ['L', 51.6, -16.9], ['L', 48.4, -16.9]], '#141414', null);
+    // frame: straight tubes, rounded corners, thick paint with dark outline
+    const frame = () => { c.beginPath(); c.moveTo(31, -14); c.quadraticCurveTo(29, -27, 31, -37); c.quadraticCurveTo(32, -39.5, 35, -40); c.lineTo(64, -45.5); c.quadraticCurveTo(67, -46, 66.5, -42.5); c.lineTo(53, -5); c.quadraticCurveTo(50, 2, 43, 1); c.quadraticCurveTo(35, -1, 33, -8); };
+    frame(); c.strokeStyle = '#0a0a0a'; c.lineWidth = 5; c.stroke(); frame(); c.strokeStyle = p; c.lineWidth = 3.8; c.stroke();
+    c.beginPath(); c.moveTo(35, -38.6); c.lineTo(63.5, -44); c.strokeStyle = 'rgba(255,255,255,0.3)'; c.lineWidth = 0.9; c.stroke();
+    c.beginPath(); c.moveTo(34, -12); c.quadraticCurveTo(46, -26, 63, -42); c.strokeStyle = '#0a0a0a'; c.lineWidth = 3.2; c.stroke(); c.strokeStyle = p; c.lineWidth = 2.2; c.stroke();
+    // head tube
+    c.beginPath(); c.moveTo(65, -44); c.lineTo(67.5, -53); c.strokeStyle = '#0a0a0a'; c.lineWidth = 5.6; c.stroke(); c.strokeStyle = p; c.lineWidth = 4.4; c.stroke();
+    // motor
+    c.fillStyle = '#2c2c2c'; c.beginPath(); c.arc(42, -6, 5.8, 0, TAU); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 0.8; c.stroke();
+    c.fillStyle = '#4a4a4a'; c.beginPath(); c.arc(42, -6, 2.4, 0, TAU); c.fill();
+    c.fillStyle = '#ff8a00'; c.fillRect(46.8, -9.2, 1, 4.6); c.fillRect(48.6, -9.2, 1, 4.6);
+    // tail blade + seat (tail ends above the rear wheel)
+    shape(c, [['M', -6, -39.2], ['Q', 14, -40.4, 33, -39], ['Q', 34, -36.5, 30, -35.6], ['Q', 12, -36.6, -6, -39.2]], pl);
+    shape(c, [['M', 3, -40.3], ['Q', 28, -42.6, 54, -44], ['Q', 57, -43.4, 56, -40.8], ['Q', 30, -39, 4, -37.6], ['Q', 1.5, -39, 3, -40.3]], '#151515', '#000');
+    c.fillStyle = '#e8262b'; c.font = 'bold 3.2px Arial'; c.fillText(v.name.split(' ')[0].toUpperCase().slice(0, 7), 12, -38.8);
+    // side cover under seat front
+    shape(c, [['M', 48, -42.5], ['Q', 58, -45, 65, -45], ['Q', 63, -40.5, 57, -39.4], ['Q', 52, -40, 48, -42.5]], pl);
+    // long fork
+    c.beginPath(); c.moveTo(66, -55); c.lineTo(96, 0); c.strokeStyle = '#0a0a0a'; c.lineWidth = 5.4; c.stroke(); c.strokeStyle = '#171717'; c.lineWidth = 4.4; c.stroke();
+    c.beginPath(); c.moveTo(87, -16); c.lineTo(96, 0); c.strokeStyle = v.id % 4 === 0 ? p : '#cfd3d7'; c.lineWidth = 2.9; c.stroke();
+    c.beginPath(); c.moveTo(67.5, -53); c.lineTo(76, -37); c.strokeStyle = 'rgba(255,255,255,0.2)'; c.lineWidth = 0.9; c.stroke();
+    // number plate + front fender hugging the wheel
+    shape(c, [['M', 66, -56], ['Q', 71, -60, 74, -56.5], ['Q', 75, -50, 72.5, -46.5], ['Q', 69, -48.5, 66, -56]], pl);
+    shape(c, [['M', 82, -27], ['Q', 96, -29, 108, -20], ['Q', 104, -18.5, 98, -21], ['Q', 90, -24.5, 83, -24]], pl);
+    c.restore();
+    line(c, [[66 * sx, -55 * sy], [T.bar[0], T.bar[1]]], 2.5, '#2a2a2a');
+    c.fillStyle = '#0b0b0b'; c.beginPath(); c.arc(T.bar[0], T.bar[1], 3.4, 0, TAU); c.fill();
+    c.fillStyle = '#888'; c.beginPath(); c.arc(T.bar[0] + 3, T.bar[1] + 0.5, 1.2, 0, TAU); c.fill();
+    rrect(c, T.peg[0] - 4, T.peg[1] - 1, 8, 3, 1.5, '#666', '#111', 0.8);
+  };
+})(NEW_BODIES.moto);
 
 // wheel: thicker tyre, dark inner, coloured rim/spokes like the scratch bikes
 wheel = (function (prev) {
