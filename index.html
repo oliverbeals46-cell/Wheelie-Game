@@ -1618,8 +1618,8 @@ function spriteWB(v) { const sp = spriteOf(v); return sp ? (sp.fx - sp.cx) * v.t
 function spriteTail(v) { const sp = spriteOf(v); if (!sp) return null; const s = v.type.rR / sp.r * spriteScale(v), B = spriteBuild(v); return [(sp.tail[0] - sp.cx) * s * B.sx, (sp.tail[1] - sp.cy) * s * B.sy]; }
 
 // bigger vehicles so the rider is always the same size as on the bikes
-const VEH_SCALE = { bmx: 1.35, mtb: 1.2, scooter: 1.5, penny: 1.2, wheelchair: 1.35, kart: 1.5, mower: 1.45, cart: 1.6, couch: 1.45, toilet: 1.6, car: 1.5, muscle: 1.5, truck: 1.4, monster: 1.3, tractor: 1.3, bus: 1.2, golfcart: 1.5, icecream: 1.35, bathtub: 1.5, officechair: 1.6, hotdog: 1.4, banana: 1.4, piano: 1.4, bed: 1.4, fridge: 1.3, trashcan: 1.5, duck: 1.5, shark: 1.4, rocket: 1.4, cow: 1.4, skateboard: 1.5, lawnchair: 1.6, pizza: 1.4, wagon: 1.6, dino: 1.4, quad: 1.3 };
-const DRAWN_SCALE = 1.3; // drawn rider + vehicle size, matched to the rider on the photo bikes
+const VEH_SCALE = { bmx: 1.35, mtb: 1.2, scooter: 1.5, penny: 1.2, wheelchair: 1.35, kart: 1.5, mower: 1.45, cart: 1.6, couch: 1.45, toilet: 1.6, car: 1.5, muscle: 1.5, truck: 1.15, monster: 1.0, tractor: 1.05, bus: 0.95, golfcart: 1.5, icecream: 1.35, bathtub: 1.5, officechair: 1.6, hotdog: 1.4, banana: 1.4, piano: 1.4, bed: 1.4, fridge: 1.3, trashcan: 1.5, duck: 1.5, shark: 1.4, rocket: 1.4, cow: 1.4, skateboard: 1.5, lawnchair: 1.6, pizza: 1.4, wagon: 1.6, dino: 1.4, quad: 1.3 };
+const DRAWN_SCALE = 1.65; // drawn rider + vehicle size, matched to the rider on the photo bikes
 const SCALED_TYPES = new Map();
 // parts drawn in front of the rider (so he sits inside, not on top)
 const FRONT_LAYER = {
