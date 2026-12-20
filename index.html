@@ -115,8 +115,8 @@ const PX_PER_M = 20;
 const TYPES = [
   { id: 'bmx', name: 'BMX', rR: 17, rF: 17, wb: 58, P: 5.0, G: 3.4, B: 1.32, spd: 300, kind: 'bike', seat: [16, -32], bar: [50, -44], peg: [27, -4] },
   { id: 'mtb', name: 'Mountain Bike', rR: 20, rF: 20, wb: 66, P: 5.0, G: 3.5, B: 1.30, spd: 320, kind: 'bike', seat: [18, -40], bar: [56, -48], peg: [30, -4] },
-  { id: 'dirt', name: 'Dirt Bike', rR: 22, rF: 22, wb: 92, P: 5.6, G: 3.9, B: 1.28, spd: 390, kind: 'moto', seat: [22, -50], bar: [62, -66], peg: [38, -8] },
-  { id: 'ebike', name: 'Electric Dirt Bike', rR: 20, rF: 20, wb: 86, P: 5.8, G: 3.9, B: 1.30, spd: 410, kind: 'moto', seat: [20, -43], bar: [56, -58], peg: [36, -6] },
+  { id: 'dirt', name: 'Dirt Bike', rR: 22, rF: 22, wb: 92, P: 5.6, G: 3.9, B: 1.28, spd: 390, kind: 'moto', seat: [20, -45], bar: [58, -58], peg: [38, -8] },
+  { id: 'ebike', name: 'Electric Dirt Bike', rR: 20, rF: 20, wb: 79, P: 5.8, G: 3.9, B: 1.30, spd: 410, kind: 'moto', seat: [17, -38], bar: [50, -49], peg: [34, -6] },
   { id: 'sport', name: 'Sport Bike', rR: 20, rF: 20, wb: 80, P: 5.8, G: 4.1, B: 1.25, spd: 460, kind: 'moto', seat: [20, -36], bar: [60, -40], peg: [30, -10] },
   { id: 'chopper', name: 'Chopper', rR: 21, rF: 19, wb: 100, P: 5.6, G: 4.0, B: 1.20, spd: 370, kind: 'moto', seat: [26, -28], bar: [70, -60], peg: [52, -10] },
   { id: 'minimoto', name: 'Mini Moto', rR: 14, rF: 14, wb: 58, P: 5.0, G: 3.4, B: 1.34, spd: 270, kind: 'moto', seat: [14, -33], bar: [40, -42], peg: [24, -5] },
@@ -402,8 +402,8 @@ const CRASH_ANGLE = 1.95;
 
 function tailPoint(T) {
   if (T.kind === 'cab' || T.id === 'bmx' || T.id === 'mtb' || T.id === 'penny') return null;
-  if (T.id === 'ebike') return [-26 * T.wb / 86, -41 * T.rR / 20];
-  if (T.id === 'dirt' || T.id === 'minimoto' || T.id === 'quad') return [-30 * T.wb / 92, -50 * T.rR / 22];
+  if (T.id === 'ebike') return [-16 * T.wb / 79, -34.5 * T.rR / 20];
+  if (T.id === 'dirt' || T.id === 'minimoto' || T.id === 'quad') return [-19 * T.wb / 92, -41.5 * T.rR / 22];
   return [-T.rR * 1.2, -T.rR * 1.5];
 }
 function scrapeAngleFor(v) {
@@ -1270,6 +1270,93 @@ NEW_BODIES.moto = function (c, v, spin) {
   c.fillStyle = '#888'; c.beginPath(); c.arc(T.bar[0] + 3, T.bar[1] + 0.5, 1.2, 0, TAU); c.fill();
   rrect(c, T.peg[0] - 4, T.peg[1] - 1, 8, 3, 1, '#666', '#111', 0.8);
 };
+// ===== Curved bikes traced from the Scratch photos =====
+function shape(c, cmds, fill, stroke = '#0a0a0a', w = 0.9) {
+  c.beginPath();
+  for (const k of cmds) { const [t, ...a] = k; if (t === 'M') c.moveTo(...a); else if (t === 'L') c.lineTo(...a); else if (t === 'Q') c.quadraticCurveTo(...a); else if (t === 'C') c.bezierCurveTo(...a); }
+  c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = w; c.stroke(); }
+}
+function shadeShape(c, cmds, col) { shape(c, cmds, col, null); }
+NEW_BODIES.moto = function (c, v, spin) {
+  const T = v.type, id = T.id, wb = T.wb, fy = T.rR - T.rF, p = paintOf(v);
+  const elec = id === 'ebike', quad = id === 'quad';
+  if (quad) { c.save(); c.globalAlpha = 0.55; wheel(c, 6, -3, T.rR, 'lug', spin, '#666'); wheel(c, wb + 6, fy - 3, T.rF, 'lug', spin, '#666'); c.restore(); }
+  const pl = plasticsOf(v);
+  if (elec) {
+    const NW = 79, sx = wb / NW, sy = T.rR / 20;
+    wheel(c, 0, 0, T.rR, 'mx', spin, v.rim); wheel(c, wb, fy, T.rF, 'mx', spin, v.rim);
+    c.save(); c.scale(sx, sy);
+    const sw = v.id % 2 ? p : '#141414';
+    // swingarm: rounded capsule with a cut-out
+    shape(c, [['M', -2, -3.2], ['Q', 14, -7.5, 28, -10.5], ['Q', 31.5, -8, 29.5, -4.5], ['Q', 14, -0.5, -1, 3.4], ['Q', -4, 0, -2, -3.2]], sw);
+    shape(c, [['M', 9, -3.6], ['Q', 16, -5.6, 22, -6.9], ['Q', 16, -3.6, 9, -1.8]], 'rgba(255,255,255,0.12)', null);
+    // battery (black, rounded)
+    shape(c, [['M', 26, -30], ['Q', 40, -36, 55, -38], ['Q', 57, -24, 50, -10], ['Q', 42, -3, 34, -6], ['Q', 27, -14, 26, -30]], '#141414', '#000');
+    c.fillStyle = '#1f1f1f'; for (let i = 0; i < 3; i++) c.fillRect(34 + i * 5, -27, 1.2, 15);
+    c.fillStyle = v.accent; c.fillRect(30, -28.5, 20, 1.1);
+    shape(c, [['M', 45, -19], ['L', 48, -14], ['L', 42, -14]], '#fff', null); shape(c, [['M', 45, -17], ['L', 46.3, -14.8], ['L', 43.7, -14.8]], '#141414', null);
+    // frame: smooth thick loop (Sur-Ron beam)
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    const frame = () => { c.beginPath(); c.moveTo(24, -28); c.quadraticCurveTo(38, -36, 57, -40); c.quadraticCurveTo(60, -25, 51, -9); c.quadraticCurveTo(42, 0, 34, -3); c.quadraticCurveTo(27, -6, 28, -11); c.quadraticCurveTo(25, -18, 24, -28); };
+    frame(); c.strokeStyle = '#0a0a0a'; c.lineWidth = 4.6; c.stroke(); frame(); c.strokeStyle = p; c.lineWidth = 3.4; c.stroke();
+    c.beginPath(); c.moveTo(30, -14); c.quadraticCurveTo(42, -24, 55, -36); c.strokeStyle = '#0a0a0a'; c.lineWidth = 3; c.stroke(); c.strokeStyle = p; c.lineWidth = 2; c.stroke();
+    c.beginPath(); c.moveTo(25.5, -27); c.quadraticCurveTo(40, -34.5, 56, -38.4); c.strokeStyle = 'rgba(255,255,255,0.3)'; c.lineWidth = 0.8; c.stroke();
+    // motor
+    c.fillStyle = '#2c2c2c'; c.beginPath(); c.arc(38, -6, 5.4, 0, TAU); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 0.8; c.stroke();
+    c.fillStyle = '#444'; c.beginPath(); c.arc(38, -6, 2.2, 0, TAU); c.fill();
+    c.fillStyle = '#ff8a00'; c.fillRect(42.5, -9, 1, 4.5); c.fillRect(44.3, -9, 1, 4.5);
+    // tail / rear fender blade + seat
+    shape(c, [['M', -16, -34.5], ['Q', 4, -35.5, 25, -33], ['Q', 26, -30.5, 22, -29.6], ['Q', 8, -31, -16, -34.5]], pl);
+    shape(c, [['M', -2, -35.4], ['Q', 20, -37.2, 44, -37.5], ['Q', 47, -37, 46, -34.6], ['Q', 22, -33.4, -1, -32.6], ['Q', -3, -34, -2, -35.4]], '#151515', '#000');
+    c.fillStyle = '#e8262b'; c.font = 'bold 3px Arial'; c.fillText(v.name.split(' ')[0].toUpperCase().slice(0, 7), 6, -33.7);
+    // side panel under the seat front
+    shape(c, [['M', 40, -36], ['Q', 52, -38.5, 60, -38], ['Q', 58, -33.5, 52, -32], ['Q', 45, -33, 40, -36]], pl);
+    // fork
+    c.beginPath(); c.moveTo(52, -46); c.lineTo(79, 0); c.strokeStyle = '#0a0a0a'; c.lineWidth = 5.2; c.stroke(); c.strokeStyle = '#171717'; c.lineWidth = 4.2; c.stroke();
+    c.beginPath(); c.moveTo(72, -12); c.lineTo(79, 0); c.strokeStyle = v.id % 4 === 0 ? p : '#cfd3d7'; c.lineWidth = 2.8; c.stroke();
+    c.beginPath(); c.moveTo(53.5, -44); c.lineTo(62, -30); c.strokeStyle = 'rgba(255,255,255,0.18)'; c.lineWidth = 0.9; c.stroke();
+    // number plate + front fender
+    shape(c, [['M', 53, -47], ['Q', 58, -51, 61, -48], ['Q', 62, -42, 59.5, -38.5], ['Q', 56, -40, 53, -47]], pl);
+    shape(c, [['M', 59, -36.5], ['Q', 74, -36, 87, -29], ['Q', 80, -27.5, 72, -29], ['Q', 64, -31, 59, -33]], pl);
+    c.restore();
+    line(c, [[52 * sx, -46 * sy], [T.bar[0], T.bar[1]]], 2.4, '#2a2a2a');
+  } else {
+    const NW = 92, sx = wb / NW, sy = T.rR / 22;
+    wheel(c, 0, 0, T.rR, quad ? 'lug' : 'mx', spin, v.rim); wheel(c, wb, fy, T.rF, quad ? 'lug' : 'mx', spin, v.rim);
+    c.save(); c.scale(sx, sy);
+    // swingarm
+    shape(c, [['M', -2, -4], ['Q', 18, -10, 36, -13], ['Q', 39, -9, 36, -6], ['Q', 18, -1, -1, 4.5], ['Q', -5, 0, -2, -4]], '#8a9096');
+    shape(c, [['M', 2, -2.5], ['Q', 18, -7.5, 33, -10]], null, 'rgba(255,255,255,0.35)', 0.8);
+    c.beginPath(); c.moveTo(25, -12); c.lineTo(19, -34); c.strokeStyle = '#111'; c.lineWidth = 4; c.stroke(); c.strokeStyle = '#d33'; c.lineWidth = 2.6; c.stroke();
+    // engine (rounded, ribbed)
+    shape(c, [['M', 30, -24], ['Q', 44, -30, 60, -28], ['Q', 64, -14, 58, -4], ['Q', 46, 0, 36, -3], ['Q', 28, -12, 30, -24]], '#b8bdc2');
+    c.fillStyle = '#8f9499'; for (let i = 0; i < 5; i++) c.fillRect(35 + i * 4.4, -24, 1.4, 17);
+    shape(c, [['M', 42, -10], ['Q', 52, -12, 58, -8], ['Q', 56, -2, 48, -1], ['Q', 42, -3, 42, -10]], '#62676c');
+    if (!quad) { c.beginPath(); c.moveTo(50, -24); c.quadraticCurveTo(44, -40, 20, -42); c.lineTo(4, -43); c.strokeStyle = '#555'; c.lineWidth = 4.2; c.stroke(); c.strokeStyle = '#d0d5da'; c.lineWidth = 3.2; c.stroke(); }
+    // rear fender + number side panel
+    shape(c, [['M', -19, -41.5], ['Q', 4, -42.5, 26, -41], ['Q', 36, -40, 38, -37], ['Q', 30, -27, 14, -25], ['Q', 4, -30, -2, -37], ['Q', -10, -39, -19, -41.5]], p);
+    shape(c, [['M', -15, -41], ['Q', 4, -41.5, 24, -40.2], ['Q', 10, -39, -10, -39.3]], 'rgba(255,255,255,0.22)', null);
+    // shroud / tank: big rounded
+    shape(c, [['M', 34, -39], ['Q', 50, -46, 64, -50], ['Q', 70, -50, 69, -44], ['Q', 69, -32, 56, -20], ['Q', 46, -20, 36, -24], ['Q', 30, -31, 34, -39]], p);
+    shade(); function shade() { shadeShape(c, [['M', 36, -24], ['Q', 46, -20, 56, -20], ['Q', 66, -30, 68, -42], ['Q', 60, -32, 36, -24]], 'rgba(0,0,0,0.16)'); }
+    c.save(); c.strokeStyle = '#111'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(44, -36); c.quadraticCurveTo(50, -40, 54, -36); c.quadraticCurveTo(58, -32, 62, -37); c.stroke(); c.restore();
+    // seat
+    shape(c, [['M', -6, -42.5], ['Q', 24, -45, 52, -47.5], ['Q', 56, -47, 55, -44], ['Q', 28, -40.5, -4, -39.5], ['Q', -8, -41, -6, -42.5]], '#121212', '#000');
+    c.fillStyle = '#e8262b'; c.font = 'bold 3.4px Arial'; c.fillText(v.name.split(' ')[0].toUpperCase().slice(0, 7), 4, -41);
+    // fork + plate + fender
+    c.beginPath(); c.moveTo(61, -54); c.lineTo(74, -26); c.strokeStyle = '#0a0a0a'; c.lineWidth = 6.6; c.stroke(); c.strokeStyle = '#161616'; c.lineWidth = 5.6; c.stroke();
+    c.beginPath(); c.moveTo(74, -26); c.lineTo(92, 0); c.strokeStyle = '#0a0a0a'; c.lineWidth = 5.8; c.stroke(); c.strokeStyle = v.id % 2 ? '#c99a2e' : '#cfd3d7'; c.lineWidth = 4.8; c.stroke();
+    shape(c, [['M', 62, -55], ['Q', 70, -60, 74, -56], ['Q', 76, -48, 72, -43], ['Q', 66, -46, 62, -55]], '#f2f2f2');
+    shape(c, [['M', 70, -40], ['Q', 88, -42, 104, -34], ['Q', 96, -31, 86, -32.5], ['Q', 76, -34, 70, -37]], '#f2f2f2');
+    if (quad) { shape(c, [['M', -34, -26], ['Q', 0, -34, 30, -28], ['L', 28, -20], ['Q', 0, -24, -30, -18]], p); shape(c, [['M', 60, -28], ['Q', 86, -36, 112, -28], ['L', 110, -20], ['Q', 86, -26, 62, -20]], p); }
+    c.restore();
+    line(c, [[61 * sx, -54 * sy], [T.bar[0], T.bar[1]]], 2.6, '#2a2a2a');
+  }
+  c.fillStyle = '#0b0b0b'; c.beginPath(); c.arc(T.bar[0], T.bar[1], 3.4, 0, TAU); c.fill();
+  c.fillStyle = '#888'; c.beginPath(); c.arc(T.bar[0] + 3, T.bar[1] + 0.5, 1.2, 0, TAU); c.fill();
+  rrect(c, T.peg[0] - 4, T.peg[1] - 1, 8, 3, 1.5, '#666', '#111', 0.8);
+};
+
 // wheel: thicker tyre, dark inner, coloured rim/spokes like the scratch bikes
 wheel = (function (prev) {
   return function (c, x, y, r, style, spin = 0, rim = '#d9dde1') {
