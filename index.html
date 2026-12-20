@@ -115,11 +115,11 @@ const PX_PER_M = 20;
 const TYPES = [
   { id: 'bmx', name: 'BMX', rR: 17, rF: 17, wb: 58, P: 5.0, G: 3.4, B: 1.32, spd: 300, kind: 'bike', seat: [16, -32], bar: [50, -44], peg: [27, -4] },
   { id: 'mtb', name: 'Mountain Bike', rR: 20, rF: 20, wb: 66, P: 5.0, G: 3.5, B: 1.30, spd: 320, kind: 'bike', seat: [18, -40], bar: [56, -48], peg: [30, -4] },
-  { id: 'dirt', name: 'Dirt Bike', rR: 22, rF: 22, wb: 74, P: 5.6, G: 3.9, B: 1.28, spd: 390, kind: 'moto', seat: [20, -48], bar: [56, -66], peg: [32, -8] },
-  { id: 'ebike', name: 'Electric Dirt Bike', rR: 20, rF: 20, wb: 70, P: 5.8, G: 3.9, B: 1.30, spd: 410, kind: 'moto', seat: [16, -44], bar: [54, -62], peg: [30, -8] },
+  { id: 'dirt', name: 'Dirt Bike', rR: 22, rF: 22, wb: 92, P: 5.6, G: 3.9, B: 1.28, spd: 390, kind: 'moto', seat: [22, -50], bar: [62, -66], peg: [38, -8] },
+  { id: 'ebike', name: 'Electric Dirt Bike', rR: 20, rF: 20, wb: 86, P: 5.8, G: 3.9, B: 1.30, spd: 410, kind: 'moto', seat: [20, -43], bar: [56, -58], peg: [36, -6] },
   { id: 'sport', name: 'Sport Bike', rR: 20, rF: 20, wb: 80, P: 5.8, G: 4.1, B: 1.25, spd: 460, kind: 'moto', seat: [20, -36], bar: [60, -40], peg: [30, -10] },
   { id: 'chopper', name: 'Chopper', rR: 21, rF: 19, wb: 100, P: 5.6, G: 4.0, B: 1.20, spd: 370, kind: 'moto', seat: [26, -28], bar: [70, -60], peg: [52, -10] },
-  { id: 'minimoto', name: 'Mini Moto', rR: 12, rF: 12, wb: 46, P: 5.0, G: 3.4, B: 1.34, spd: 270, kind: 'moto', seat: [12, -26], bar: [36, -36], peg: [20, -4] },
+  { id: 'minimoto', name: 'Mini Moto', rR: 14, rF: 14, wb: 58, P: 5.0, G: 3.4, B: 1.34, spd: 270, kind: 'moto', seat: [14, -33], bar: [40, -42], peg: [24, -5] },
   { id: 'scooter', name: 'Kick Scooter', rR: 8, rF: 8, wb: 52, P: 4.8, G: 3.3, B: 1.36, spd: 240, kind: 'stand', seat: null, bar: [52, -62], peg: [22, -6] },
   { id: 'penny', name: 'Penny-Farthing', rR: 9, rF: 34, wb: 44, P: 5.2, G: 3.6, B: 1.22, spd: 280, kind: 'bike', seat: [28, -64], bar: [44, -66], peg: [44, -26] },
   { id: 'wheelchair', name: 'Wheelchair', rR: 22, rF: 6, wb: 34, P: 4.8, G: 3.2, B: 1.38, spd: 220, kind: 'sit', seat: [8, -24], bar: [2, -20], peg: [38, -8] },
@@ -400,8 +400,21 @@ let combo = 0, comboTricks = new Set(), activeTrick = null, popups = [], deadTim
 let rider = null, wreck = null, particles = [], t = 0, bestWheelieRun = 0;
 const CRASH_ANGLE = 1.95;
 
+function tailPoint(T) {
+  if (T.kind === 'cab' || T.id === 'bmx' || T.id === 'mtb' || T.id === 'penny') return null;
+  if (T.id === 'ebike') return [-26 * T.wb / 86, -41 * T.rR / 20];
+  if (T.id === 'dirt' || T.id === 'minimoto' || T.id === 'quad') return [-30 * T.wb / 92, -50 * T.rR / 22];
+  return [-T.rR * 1.2, -T.rR * 1.5];
+}
+function scrapeAngleFor(v) {
+  const tp = tailPoint(v.type); if (!tp) return null;
+  let a = 0.6; for (; a < 2.4; a += 0.005) if (-tp[0] * Math.sin(a) + tp[1] * Math.cos(a) >= v.type.rR) break;
+  return Math.min(CRASH_ANGLE - 0.15, Math.max(a, v.balance + 0.12));
+}
+let scrapeAng = null, scraping = false, scrapeTime = 0;
 function resetRun() {
   bike = VEHICLES[save.equipped] || VEHICLES[0];
+  scrapeAng = scrapeAngleFor(bike); scraping = false; scrapeTime = 0; poseState = null;
   ang = 0; angVel = 0; x = 0; runCoins = 0; wheelieDist = 0; curWheelie = 0;
   speedMult = 1; twelveTimer = 0; curSpeed = 0;
   combo = 0; comboTricks.clear(); activeTrick = null; popups = []; rider = null; wreck = null; particles = []; bestWheelieRun = 0;
@@ -482,6 +495,18 @@ function update(dt) {
       angVel *= Math.max(0, 1 - bike.control * dt);
     }
     ang += angVel * dt;
+    // fender scrape: tail drags on the road and throws sparks
+    if (scrapeAng && ang >= scrapeAng) {
+      ang = scrapeAng; if (angVel > 0) angVel = 0;
+      if (!scraping) { popup('FENDER SCRAPE!', '#ffb21f', true); beep(220, 0.15, 'sawtooth', 0.08); }
+      scraping = true;
+      if (gas) scrapeTime += dt; else scrapeTime = Math.max(0, scrapeTime - dt * 2);
+      combo += 35 * dt; comboTricks.add('scrape');
+      const tp = tailPoint(bike.type), ca = Math.cos(ang), sa = Math.sin(ang);
+      const tx = tp[0] * ca + tp[1] * sa, ty = -bike.type.rR + (-tp[0] * sa + tp[1] * ca);
+      for (let i = 0; i < 4; i++) particles.push({ x: tx, y: Math.min(0, ty), vx: -120 - Math.random() * 260, vy: -60 - Math.random() * 180, life: 0.25 + Math.random() * 0.3, c: Math.random() < 0.5 ? '#ffe14a' : '#ff8a00', s: 1.4 + Math.random() * 1.4 });
+      if (scrapeTime > 2.2) { popup('Too far back!', '#ff5050', true); crash(); return; }
+    } else { scraping = false; scrapeTime = Math.max(0, scrapeTime - dt); }
     // 12 O'Clock bonus: hold right at the balance point
     if (Math.abs(ang - B) < 0.1) { twelveTimer += dt; if (twelveTimer > 1.2) { twelveTimer = -1.5; combo += 60; comboTricks.add('12'); popup("12 O'CLOCK! +60", '#ffe14a', true); beep(990, 0.1, 'triangle'); } }
     else if (twelveTimer > 0) twelveTimer = 0;
@@ -1173,71 +1198,94 @@ Object.assign(NEW_BODIES, {
   },
 });
 BODY_MAP.muscle = 'car';
+// ===== Scratch-photo style bikes v2 =====
+function tube(c, pts, w, col) { line(c, pts, w + 1.4, '#0b0b0b'); line(c, pts, w, col); }
+function plasticsOf(v) { return v.id % 3 === 0 ? '#eef1f4' : v.id % 3 === 1 ? '#161616' : paintOf(v); }
 NEW_BODIES.moto = function (c, v, spin) {
-  const T = v.type, id = T.id, wb = T.wb, fy = T.rR - T.rF;
-  const sx = wb / 74, sy = T.rR / 22;
-  const elec = id === 'ebike', quad = id === 'quad', p = paintOf(v);
+  const T = v.type, id = T.id, wb = T.wb, fy = T.rR - T.rF, p = paintOf(v);
+  const elec = id === 'ebike', quad = id === 'quad';
   if (quad) { c.save(); c.globalAlpha = 0.55; wheel(c, 6, -3, T.rR, 'lug', spin, '#666'); wheel(c, wb + 6, fy - 3, T.rF, 'lug', spin, '#666'); c.restore(); }
-  wheel(c, 0, 0, T.rR, quad ? 'lug' : 'mx', spin, v.rim); wheel(c, wb, fy, T.rF, quad ? 'lug' : 'mx', spin, v.rim);
-  c.save(); c.scale(sx, sy);
-  const S = (pts, fill, st = '#111', w = 1.2) => poly(c, pts, fill, st, w);
-  // swingarm
-  S([[-2, -4], [30, -15], [32, -8], [0, 4]], elec ? '#1b1b1b' : '#9aa0a6');
   if (elec) {
-    // Sur-Ron / Talaria frame: thick painted outline around a black battery
-    S([[24, -14], [34, -6], [30, -2], [20, -10]], p);
-    S([[52, -60], [61, -55], [45, -18], [37, -4], [25, -5], [17, -20], [15, -38], [24, -44]], p);
-    S([[25, -39], [50, -51], [41, -21], [33, -11], [24, -20]], '#141414', '#000', 1);
-    c.save(); c.translate(36, -30); c.rotate(-0.3); for (let i = 0; i < 3; i++) { c.fillStyle = '#1f1f1f'; c.fillRect(-6 + i * 5, -12, 2, 20); } c.restore();
-    c.fillStyle = '#fff'; c.font = 'bold 6px Arial'; c.textAlign = 'center'; c.fillText(v.name.startsWith('Talaria') ? 'TL' : v.name.startsWith('Sur-Ron') ? 'SR' : '', 36, -24);
-    c.fillStyle = '#2f2f2f'; c.beginPath(); c.arc(31, -9, 7, 0, TAU); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1; c.stroke();
-    c.fillStyle = v.accent; c.fillRect(35, -12, 1.5, 6); c.fillRect(37.5, -12, 1.5, 6);
-    // seat + tail
-    S([[-6, -45], [40, -51], [44, -47], [-2, -41]], '#111', '#000', 1);
-    S([[-38, -48], [-4, -46], [6, -41], [-8, -42]], p);
-    // front fender
-    S([[64, -38], [94, -38], [100, -33], [72, -31]], p);
-    // fork
-    line(c, [[53, -63], [70, -16]], 6.5, '#151515'); line(c, [[70, -16], [74, 0]], 4, '#c9c9c9');
-    S([[57, -55], [62, -64], [66, -56]], '#e6e6e6');
+    const NW = 86, sx = wb / NW, sy = T.rR / 20, pl = plasticsOf(v), sw = v.id % 2 ? p : '#141414';
+    wheel(c, 0, 0, T.rR, 'mx', spin, v.rim); wheel(c, wb, fy, T.rF, 'mx', spin, v.rim);
+    c.save(); c.scale(sx, sy);
+    // trellis swingarm
+    tube(c, [[0, -3], [31, -13]], 3.6, sw); tube(c, [[0, 3], [30, -5]], 3.2, sw);
+    tube(c, [[11, -6.5], [12, 0]], 2, sw); tube(c, [[21, -9.8], [21, -2.6]], 2, sw);
+    c.fillStyle = '#9aa'; c.beginPath(); c.arc(0, 0, 2.2, 0, TAU); c.fill();
+    // tail + seat
+    poly(c, [[-26, -41], [8, -40], [14, -36], [-6, -37.5]], pl, '#0b0b0b', 0.9);
+    // battery
+    poly(c, [[26, -37], [59, -41], [57, -11], [43, -1], [30, -10]], '#151515', '#000', 0.9);
+    c.fillStyle = '#222'; for (let i = 0; i < 3; i++) c.fillRect(33 + i * 6, -30, 1.4, 16);
+    c.fillStyle = v.accent; c.fillRect(31, -33, 22, 1.4);
+    c.fillStyle = '#fff'; poly(c, [[47, -18], [50, -13], [44, -13]], '#fff', null); poly(c, [[47, -16], [48.6, -13.8], [45.4, -13.8]], '#151515', null);
+    // frame loop around battery
+    tube(c, [[25, -36], [27, -40], [62, -44], [58.5, -9], [43, 2.5], [29.5, -9], [25, -36]], 4, p);
+    tube(c, [[29.5, -9], [31, -13]], 3, p);
+    // motor
+    c.fillStyle = '#2b2b2b'; c.beginPath(); c.arc(41, -5, 6.2, 0, TAU); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 0.9; c.stroke();
+    c.fillStyle = '#ff8a00'; c.fillRect(46, -8, 1.2, 5); c.fillRect(48, -8, 1.2, 5);
+    c.fillStyle = '#444'; c.beginPath(); c.arc(41, -5, 2.4, 0, TAU); c.fill();
+    // seat
+    poly(c, [[2, -40.5], [48, -43.5], [52, -40], [6, -36.5]], '#121212', '#000', 0.9);
+    c.fillStyle = '#e8262b'; c.font = 'bold 3.6px Arial'; c.fillText(v.name.split(' ')[0].toUpperCase().slice(0, 7), 10, -38.3);
+    // head tube, fork, fenders
+    tube(c, [[62, -44], [64, -53]], 5, p);
+    tube(c, [[64, -54], [80, -16]], 5.4, '#141414');
+    tube(c, [[80, -16], [86, 0]], 3.6, v.id % 4 === 0 ? p : '#cfd3d7');
+    poly(c, [[66, -40], [92, -40.5], [97, -37], [70, -35.5]], pl, '#0b0b0b', 0.9);
+    poly(c, [[61, -55], [67, -59], [69, -49], [63, -47]], pl, '#0b0b0b', 0.9);
+    c.restore();
+    line(c, [[64 * sx, -54 * sy], [T.bar[0], T.bar[1]]], 2.6, '#2a2a2a');
   } else {
-    // gas dirt bike
-    S([[26, -28], [50, -32], [54, -10], [32, -6]], '#a9aeb3');
-    c.fillStyle = '#7a7f84'; for (let i = 0; i < 4; i++) c.fillRect(30 + i * 5, -26, 2, 16);
-    S([[34, -8], [46, -10], [50, -2], [36, -1]], '#5a5f64');
-    line(c, [[22, -12], [16, -34]], 5, '#222');
-    // big side plastics
-    S([[-40, -46], [16, -50], [28, -34], [14, -24], [-6, -36]], p);
-    S([[30, -46], [58, -56], [70, -60], [64, -38], [50, -22], [36, -26]], p);
-    c.fillStyle = 'rgba(0,0,0,0.15)'; c.beginPath(); c.moveTo(36, -26); c.lineTo(50, -22); c.lineTo(64, -38); c.lineTo(56, -36); c.closePath(); c.fill();
-    S([[-10, -47], [48, -55], [52, -50], [-6, -42]], '#151515', '#000', 1);
-    // front fender + plate
-    S([[64, -40], [92, -42], [100, -36], [72, -32]], '#f2f2f2');
-    S([[58, -60], [70, -66], [72, -52], [62, -48]], '#f2f2f2');
-    line(c, [[54, -64], [68, -26]], 6.5, '#151515'); line(c, [[68, -26], [74, 0]], 5, '#c99a2e');
+    const NW = 92, sx = wb / NW, sy = T.rR / 22;
+    wheel(c, 0, 0, T.rR, quad ? 'lug' : 'mx', spin, v.rim); wheel(c, wb, fy, T.rF, quad ? 'lug' : 'mx', spin, v.rim);
+    c.save(); c.scale(sx, sy);
+    poly(c, [[-2, -4], [35, -16], [37, -9], [0, 5]], '#8a9096', '#0b0b0b', 1);
+    c.fillStyle = '#c9ced3'; c.beginPath(); c.arc(0, 0, 2.6, 0, TAU); c.fill();
+    tube(c, [[26, -13], [20, -36]], 3.5, '#d33');
+    poly(c, [[32, -30], [60, -32], [62, -6], [36, -4]], '#b5babf', '#0b0b0b', 1);
+    c.fillStyle = '#8d9297'; for (let i = 0; i < 5; i++) c.fillRect(36 + i * 4.5, -28, 1.6, 18);
+    poly(c, [[40, -38], [54, -38], [56, -30], [40, -30]], '#a3a8ad', '#0b0b0b', 1);
+    poly(c, [[44, -8], [58, -10], [60, -2], [46, -1]], '#5f6469', '#0b0b0b', 1);
+    if (!quad) { tube(c, [[52, -26], [40, -40], [10, -44]], 3.5, '#c9ced3'); poly(c, [[-14, -48], [14, -48], [14, -41], [-12, -41]], '#c9ced3', '#0b0b0b', 1); }
+    // plastics
+    poly(c, [[-30, -50], [22, -52], [38, -50], [28, -35], [8, -29], [-6, -40]], p, '#0b0b0b', 1);
+    poly(c, [[36, -50], [68, -60], [77, -62], [75, -42], [61, -25], [43, -29]], p, '#0b0b0b', 1);
+    c.fillStyle = 'rgba(0,0,0,0.16)'; poly(c, [[43, -29], [61, -25], [75, -42], [64, -40]], 'rgba(0,0,0,0.16)', null);
+    c.fillStyle = 'rgba(255,255,255,0.18)'; poly(c, [[-28, -49.5], [22, -51.5], [20, -48], [-18, -47.5]], 'rgba(255,255,255,0.18)', null);
+    c.save(); c.strokeStyle = '#111'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(48, -40); c.quadraticCurveTo(54, -44, 58, -40); c.quadraticCurveTo(62, -36, 66, -41); c.stroke(); c.restore();
+    poly(c, [[-12, -51], [54, -57], [58, -53], [-8, -47]], '#121212', '#000', 1);
+    c.fillStyle = '#e8262b'; c.font = 'bold 4px Arial'; c.fillText(v.name.split(' ')[0].toUpperCase().slice(0, 7), 0, -49.4);
+    // fork + fenders
+    tube(c, [[66, -64], [79, -28]], 6.5, '#141414'); tube(c, [[79, -28], [92, 0]], 5.4, v.id % 2 ? '#c99a2e' : '#cfd3d7');
+    poly(c, [[70, -44], [101, -46], [109, -40], [78, -36]], '#f2f2f2', '#0b0b0b', 1);
+    poly(c, [[64, -64], [77, -70], [80, -55], [70, -51]], '#f2f2f2', '#0b0b0b', 1);
+    if (quad) { poly(c, [[-34, -28], [30, -30], [28, -20], [-30, -18]], p, '#0b0b0b', 1); poly(c, [[60, -30], [112, -30], [110, -20], [62, -20]], p, '#0b0b0b', 1); }
+    c.restore();
+    line(c, [[66 * sx, -64 * sy], [T.bar[0], T.bar[1]]], 2.8, '#2a2a2a');
   }
-  if (quad) { S([[-30, -26], [26, -28], [24, -20], [-26, -18]], p); S([[50, -28], [96, -28], [94, -20], [52, -20]], p); }
-  c.restore();
-  // bars + grip ball like the scratch game
-  line(c, [[53 * sx, -63 * sy], [T.bar[0], T.bar[1]]], 3, '#2a2a2a');
-  c.fillStyle = '#0d0d0d'; c.beginPath(); c.arc(T.bar[0], T.bar[1], 4.2, 0, TAU); c.fill();
-  rrect(c, T.peg[0] - 5, T.peg[1] - 1, 10, 3.5, 1, '#777', '#111', 1);
+  c.fillStyle = '#0b0b0b'; c.beginPath(); c.arc(T.bar[0], T.bar[1], 3.4, 0, TAU); c.fill();
+  c.fillStyle = '#888'; c.beginPath(); c.arc(T.bar[0] + 3, T.bar[1] + 0.5, 1.2, 0, TAU); c.fill();
+  rrect(c, T.peg[0] - 4, T.peg[1] - 1, 8, 3, 1, '#666', '#111', 0.8);
 };
-// Scratch-style wheel: thick tire, coloured rim, crossed spokes
-const _wheel = wheel;
-wheel = function (c, x, y, r, style, spin = 0, rim = '#d9dde1') {
-  if (style !== 'mx') return _wheel(c, x, y, r, style, spin, rim);
-  c.save(); c.translate(x, y);
-  const g = c.createRadialGradient(0, 0, r * 0.6, 0, 0, r); g.addColorStop(0, '#2a2a2a'); g.addColorStop(1, '#0e0e0e');
-  c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
-  c.fillStyle = '#3a3a3a'; c.beginPath(); c.arc(0, 0, r * 0.72, 0, TAU); c.fill();
-  c.strokeStyle = rim; c.lineWidth = r * 0.09; c.beginPath(); c.arc(0, 0, r * 0.68, 0, TAU); c.stroke();
-  c.strokeStyle = rim; c.lineWidth = 0.7;
-  for (let i = 0; i < 16; i++) { const a = spin + i * TAU / 16, d = i % 2 ? 0.9 : -0.9; c.beginPath(); c.moveTo(Math.cos(a) * r * 0.14, Math.sin(a) * r * 0.14); c.lineTo(Math.cos(a + d) * r * 0.66, Math.sin(a + d) * r * 0.66); c.stroke(); }
-  c.fillStyle = rim; c.beginPath(); c.arc(0, 0, r * 0.17, 0, TAU); c.fill(); c.fillStyle = '#222'; c.beginPath(); c.arc(0, 0, r * 0.07, 0, TAU); c.fill();
-  c.restore();
-};
-
+// wheel: thicker tyre, dark inner, coloured rim/spokes like the scratch bikes
+wheel = (function (prev) {
+  return function (c, x, y, r, style, spin = 0, rim = '#d9dde1') {
+    if (style !== 'mx') return prev(c, x, y, r, style, spin, rim);
+    c.save(); c.translate(x, y);
+    const g = c.createRadialGradient(0, 0, r * 0.62, 0, 0, r); g.addColorStop(0, '#303030'); g.addColorStop(0.25, '#151515'); g.addColorStop(1, '#0a0a0a');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
+    c.fillStyle = '#2b2b2b'; c.beginPath(); c.arc(0, 0, r * 0.68, 0, TAU); c.fill();
+    c.strokeStyle = rim; c.lineWidth = r * 0.06; c.beginPath(); c.arc(0, 0, r * 0.66, 0, TAU); c.stroke();
+    c.lineWidth = Math.max(0.5, r * 0.025);
+    for (let i = 0; i < 18; i++) { const a = spin + i * TAU / 18, d = i % 2 ? 0.75 : -0.75; c.beginPath(); c.moveTo(Math.cos(a) * r * 0.15, Math.sin(a) * r * 0.15); c.lineTo(Math.cos(a + d) * r * 0.64, Math.sin(a + d) * r * 0.64); c.stroke(); }
+    c.fillStyle = rim; c.beginPath(); c.arc(0, 0, r * 0.18, 0, TAU); c.fill();
+    c.fillStyle = '#1a1a1a'; c.beginPath(); c.arc(0, 0, r * 0.08, 0, TAU); c.fill();
+    c.restore();
+  };
+})(wheel);
 
 function drawBody(c, v, spin) {
   const k = BODY_MAP[v.type.id] || v.type.id;
@@ -1246,73 +1294,116 @@ function drawBody(c, v, spin) {
 }
 
 function drawHelmet(c) {
-  // black full-face helmet with red visor, facing right
+  // MX-style full face: rounded dome, pointed chin bar, small rear spoiler, dark red visor
   c.beginPath();
-  c.moveTo(-11, 7); c.quadraticCurveTo(-15, -6, -6, -12); c.quadraticCurveTo(4, -17, 11, -9);
-  c.lineTo(14, -2); c.lineTo(13, 6); c.lineTo(15, 13); c.lineTo(6, 11); c.lineTo(-4, 11); c.closePath();
-  c.fillStyle = '#1e1e1e'; c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1.5; c.stroke();
-  c.beginPath(); c.moveTo(-15, -2); c.lineTo(-9, -6); c.lineTo(-10, 0); c.closePath(); c.fillStyle = '#2a2a2a'; c.fill(); // back spoiler
-  const g = c.createLinearGradient(5, -5, 13, 4); g.addColorStop(0, '#c23b4a'); g.addColorStop(1, '#5a0f1a');
-  c.beginPath(); c.moveTo(4, -5); c.quadraticCurveTo(12, -7, 14, -2); c.lineTo(13, 5); c.quadraticCurveTo(7, 6, 4, 4); c.closePath();
-  c.fillStyle = g; c.fill(); c.lineWidth = 2.2; c.strokeStyle = '#000'; c.stroke();
-  c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(6, -3, 3, 2);
-  line(c, [[-6, 9], [6, 9]], 1, '#333');
+  c.moveTo(-10, 8); c.bezierCurveTo(-15, 0, -13, -11, -4, -13); c.bezierCurveTo(5, -15, 12, -10, 13, -3);
+  c.lineTo(14, 4); c.lineTo(12, 7); c.lineTo(15, 14); c.lineTo(5, 12); c.lineTo(-3, 11); c.closePath();
+  const hg = c.createLinearGradient(-10, -14, 8, 12); hg.addColorStop(0, '#3a3a3a'); hg.addColorStop(0.5, '#1d1d1d'); hg.addColorStop(1, '#101010');
+  c.fillStyle = hg; c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1.1; c.stroke();
+  poly(c, [[-13, -3], [-17, -1], [-12, 3]], '#262626', '#000', 0.8);
+  c.beginPath(); c.moveTo(-6, -12); c.quadraticCurveTo(3, -16, 10, -11); c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 1.2; c.stroke();
+  const g = c.createLinearGradient(5, -6, 13, 5); g.addColorStop(0, '#d0505a'); g.addColorStop(1, '#4a0b14');
+  c.beginPath(); c.moveTo(3.5, -5.5); c.quadraticCurveTo(11, -8, 13.6, -3); c.lineTo(13, 4.5); c.quadraticCurveTo(7, 6.5, 3.5, 4); c.quadraticCurveTo(2, -1, 3.5, -5.5); c.closePath();
+  c.fillStyle = g; c.fill(); c.lineWidth = 2; c.strokeStyle = '#000'; c.stroke();
+  c.fillStyle = 'rgba(255,255,255,0.4)'; c.beginPath(); c.ellipse(7, -3, 2, 1, -0.2, 0, TAU); c.fill();
+  line(c, [[-6, 10], [6, 10.5]], 0.8, '#333');
 }
 function drawRider(c, v, trick, time) {
   const T = v.type;
   if (T.kind === 'cab') return drawRiderOld(c, v, trick, time);
-  const shirt = '#b0b0b0', shorts = '#383838', skin = '#d89a5a', shoe = '#5c5c5c';
-  let hip = T.kind === 'stand' ? [T.peg[0] - 2, T.peg[1] - 32] : [T.seat[0], T.seat[1] - 4];
-  let footA = [T.peg[0], T.peg[1]], footB = [T.peg[0] - 4, T.peg[1] + 1];
-  let handA = [T.bar[0], T.bar[1]], handB = [T.bar[0] - 3, T.bar[1] + 1];
+  const shirt = '#b4b4b4', shirtD = '#8e8e8e', shorts = '#373737', skin = '#d99a5b', skinD = '#b37a44', shoe = '#5e5e5e';
+  let hip = T.kind === 'stand' ? [T.peg[0] - 2, T.peg[1] - 32] : [T.seat[0] + 2, T.seat[1] - 5];
+  let footA = [T.peg[0], T.peg[1] - 1], footB = [T.peg[0] - 3, T.peg[1]];
+  let handA = [T.bar[0] - 1, T.bar[1]], handB = [T.bar[0] - 4, T.bar[1] + 1];
   const sit = T.kind === 'sit';
-  let dir = sit ? [0.05, -1] : [T.bar[0] - hip[0], T.bar[1] - hip[1] - 55];
+  // upright, slight forward lean like a real rider
+  let dir = sit ? [0.05, -1] : [0.28, -1];
   let dl = Math.hypot(dir[0], dir[1]); dir = [dir[0] / dl, dir[1] / dl];
-  let shoulder = [hip[0] + dir[0] * 26, hip[1] + dir[1] * 26];
-  let head = [shoulder[0] + dir[0] * 14 + 2, shoulder[1] + dir[1] * 14];
+  let shoulder = [hip[0] + dir[0] * 24, hip[1] + dir[1] * 24];
+  let head = [shoulder[0] + 3, shoulder[1] - 14];
   let facing = 1;
   const pose = POSES[trick];
-  if (pose) { const o = pose(T, { hip, footA, footB, handA, handB, shoulder, head }); ({ hip, footA, footB, handA, handB, shoulder, head } = o); if (o.facing) facing = o.facing; }
-  const bend = (a, b, k, half = 13) => { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; const o = Math.sqrt(Math.max(0, half * half - (L / 2) * (L / 2))) * k; return [mx + (dy / L) * o, my - (dx / L) * o]; };
-  const kneeB = bend(hip, footB, 1, 14), kneeA = bend(hip, footA, 1, 14);
-  const elbA = bend(shoulder, handA, -0.6, 12), elbB = bend(shoulder, handB, -0.6, 12);
+  { let o = { hip, footA, footB, handA, handB, shoulder, head };
+    if (pose) { o = pose(T, o); if (o.facing) facing = o.facing; }
+    if (c === ctx && state === 'ride') o = blendPose(o);
+    ({ hip, footA, footB, handA, handB, shoulder, head } = o); }
+  const bend = (a, b, k, half) => { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; const o = Math.sqrt(Math.max(0, half * half - (L / 2) * (L / 2))) * k; return [mx + (dy / L) * o, my - (dx / L) * o]; };
+  const kneeA = bend(hip, footA, 1, 15), kneeB = bend(hip, footB, 1, 15);
+  const elbA = bend(shoulder, handA, -1, 12.5), elbB = bend(shoulder, handB, -1, 12.5);
+  const seg = (a, b, w0, w1, col) => { // tapered limb segment with outline
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    c.beginPath(); c.moveTo(a[0] + nx * w0, a[1] + ny * w0); c.lineTo(b[0] + nx * w1, b[1] + ny * w1);
+    c.arc(b[0], b[1], w1, Math.atan2(ny, nx), Math.atan2(ny, nx) + Math.PI);
+    c.lineTo(a[0] - nx * w0, a[1] - ny * w0); c.arc(a[0], a[1], w0, Math.atan2(-ny, -nx), Math.atan2(-ny, -nx) + Math.PI);
+    c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = '#141414'; c.lineWidth = 0.9; c.stroke();
+  };
   const leg = (knee, foot, far) => {
-    const k2 = lerp2(hip, knee, 1.1);
-    limb(c, [hip, k2], 10, far ? '#2a2a2a' : shorts);
-    limb(c, [knee, foot], 6.5, far ? '#b07a45' : skin);
-    c.save(); c.translate(foot[0], foot[1]); poly(c, [[-4, -4], [6, -3], [11, 2], [-4, 3]], far ? '#444' : shoe, '#111', 1.2); c.restore();
+    seg(knee, foot, 3.6, 2.8, far ? skinD : skin);
+    seg(hip, knee, 7, 5.6, far ? '#262626' : shorts);
+    c.save(); c.translate(foot[0], foot[1]); poly(c, [[-4, -3.5], [4, -4], [9, 0], [9, 2.2], [-4.5, 2.2]], far ? '#3f3f3f' : shoe, '#111', 0.9);
+    c.fillStyle = far ? '#555' : '#ddd'; c.fillRect(-4.5, 1, 13.5, 1.2); c.restore();
   };
   const arm = (elb, hand, far) => {
-    limb(c, [shoulder, lerp2(shoulder, elb, 0.75)], 7, far ? '#8a8a8a' : shirt);
-    limb(c, [lerp2(shoulder, elb, 0.7), elb, hand], 5.5, far ? '#b07a45' : skin);
-    c.fillStyle = '#1a1a1a'; c.beginPath(); c.arc(hand[0], hand[1], 3.6, 0, TAU); c.fill();
+    seg(lerp2(elb, shoulder, 0.25), hand, 3, 2.5, far ? skinD : skin);
+    seg(shoulder, lerp2(shoulder, elb, 0.62), 5.4, 4.6, far ? shirtD : shirt);
+    c.fillStyle = '#151515'; c.beginPath(); c.ellipse(hand[0], hand[1], 3.4, 3, 0, 0, TAU); c.fill();
   };
   leg(kneeB, footB, true); arm(elbB, handB, true);
-  // torso: t-shirt
+  // torso: rounded t-shirt
   const nx = -dir[1], ny = dir[0];
-  poly(c, [[hip[0] - nx * 7, hip[1] - ny * 7], [hip[0] + nx * 8, hip[1] + ny * 8], [shoulder[0] + nx * 7, shoulder[1] + ny * 7], [shoulder[0] - nx * 8, shoulder[1] - ny * 8]], shirt, '#222', 1.5);
-  c.fillStyle = shirt; c.beginPath(); c.arc(shoulder[0], shoulder[1], 7.5, 0, TAU); c.fill(); c.strokeStyle = '#222'; c.lineWidth = 1.5; c.stroke();
+  c.beginPath();
+  c.moveTo(hip[0] - nx * 9, hip[1] - ny * 9);
+  c.quadraticCurveTo(hip[0] - nx * 13 + dir[0] * 14, hip[1] - ny * 13 + dir[1] * 14, shoulder[0] - nx * 9, shoulder[1] - ny * 9);
+  c.quadraticCurveTo(shoulder[0] + dir[0] * 8, shoulder[1] + dir[1] * 8, shoulder[0] + nx * 8, shoulder[1] + ny * 8);
+  c.quadraticCurveTo(hip[0] + nx * 12 + dir[0] * 10, hip[1] + ny * 12 + dir[1] * 10, hip[0] + nx * 9, hip[1] + ny * 9);
+  c.closePath(); c.fillStyle = shirt; c.fill(); c.strokeStyle = '#141414'; c.lineWidth = 1; c.stroke();
+  line(c, [[hip[0] - nx * 5 + dir[0] * 4, hip[1] - ny * 5 + dir[1] * 4], [shoulder[0] - nx * 5, shoulder[1] - ny * 5]], 0.7, 'rgba(0,0,0,0.25)');
+  seg(hip, lerp2(hip, shoulder, 0.08), 8.5, 8.5, shorts);
   leg(kneeA, footA, false);
-  c.save(); c.translate(head[0], head[1]); c.scale(facing, 1); c.rotate(Math.atan2(dir[1], dir[0]) * 0.15 + 0.2); drawHelmet(c); c.restore();
+  // neck + helmet
+  seg(shoulder, head, 2.5, 2.5, skinD);
+  c.save(); c.translate(head[0], head[1]); c.scale(facing, 1); drawHelmet(c); c.restore();
   arm(elbA, handA, false);
 }
 
 function lerp2(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t)]; }
 function shade(col) { return col.replace(/(\d+)%\)$/, (m, l) => Math.max(15, l - 15) + '%)'); }
 const POSES = {
-  a: (T, o) => ({ ...o, handA: [o.shoulder[0] - 4, o.shoulder[1] - 24], handB: [o.shoulder[0] + 8, o.shoulder[1] - 22] }),
-  s: (T, o) => { const hip = [o.hip[0] - 10, o.hip[1] - 14]; const sh = [o.handA[0] - 18, o.handA[1] - 6]; return { ...o, hip, footA: [hip[0] - 32, hip[1] - 6], footB: [hip[0] - 30, hip[1] - 2], shoulder: sh, head: [sh[0] + 10, sh[1] - 8] }; },
-  d: (T, o) => { const s = T.seat || T.peg; const hip = [s[0] + 4, s[1] - 30]; const sh = [hip[0] + 6, hip[1] - 26]; return { ...o, hip, footA: [s[0] + 2, s[1] - 2], footB: [s[0] - 2, s[1] - 2], shoulder: sh, head: [sh[0] + 3, sh[1] - 14] }; },
-  f: (T, o) => { const s = T.seat || T.peg; const hip = [s[0] + 6, s[1] - 18]; const sh = [hip[0] + 10, hip[1] - 24]; return { ...o, hip, footA: [s[0] - 6, s[1] - 2], footB: [s[0] - 14, s[1] + 8], shoulder: sh, head: [sh[0] + 5, sh[1] - 12] }; },
-  w: (T, o) => ({ ...o, shoulder: [T.bar[0] - 12, T.bar[1] - 8], head: [T.bar[0] - 1, T.bar[1] - 12] }),
-  e: (T, o) => ({ ...o, footA: [o.hip[0] + 32, o.hip[1] - 12] }),
-  q: (T, o) => ({ ...o, footA: [o.hip[0] + 30, o.hip[1] + 6], footB: [o.hip[0] + 26, o.hip[1] + 10], handB: [o.handA[0] - 6, o.handA[1] + 6] }),
-  r: (T, o) => ({ ...o, footA: [T.bar[0] + 6, T.bar[1] - 4], footB: [T.bar[0] + 2, T.bar[1] - 2], handA: [o.hip[0] + 4, o.hip[1] + 4], handB: [o.hip[0], o.hip[1] + 4] }),
-  z: (T, o) => ({ ...o, footA: [o.hip[0] + 18, o.hip[1] + 24], footB: [o.hip[0] + 12, o.hip[1] + 26] }),
-  x: (T, o) => { const hip = o.hip; const sh = [hip[0] - 6, hip[1] - 26]; return { ...o, facing: -1, shoulder: sh, head: [sh[0] - 2, sh[1] - 14], footA: [hip[0] - 18, hip[1] + 20], footB: [hip[0] - 14, hip[1] + 22], handA: [hip[0] + 2, hip[1] + 6], handB: [o.handA[0], o.handA[1]] }; },
-  v: (T, o) => { const hip = [T.peg[0], T.peg[1] - 34]; const sh = [hip[0] + 2, hip[1] - 26]; return { ...o, hip, footA: T.peg, footB: [T.peg[0] - 3, T.peg[1]], shoulder: sh, head: [sh[0] + 2, sh[1] - 14], handA: [sh[0] + 24, sh[1] - 4], handB: [sh[0] - 22, sh[1] - 4] }; },
-  t: (T, o) => { const hip = [T.peg[0] + 2, T.peg[1] - 34]; const sh = [hip[0] + 8, hip[1] - 25]; return { ...o, hip, footA: T.peg, footB: [T.peg[0] - 3, T.peg[1]], shoulder: sh, head: [sh[0] + 4, sh[1] - 13], handB: [sh[0] - 6, sh[1] - 22] }; },
+  // No Hander: arms off the bars, spread out
+  a: (T, o) => ({ ...o, handA: [o.shoulder[0] + 16, o.shoulder[1] - 8], handB: [o.shoulder[0] - 14, o.shoulder[1] - 6] }),
+  // Superman: body stretched flat behind the bike, legs straight back
+  s: (T, o) => { const s = T.seat || T.peg; const hip = [s[0] - 16, s[1] - 12]; const sh = [T.bar[0] - 16, T.bar[1] - 6]; return { ...o, hip, shoulder: sh, head: [sh[0] + 9, sh[1] - 9], footA: [hip[0] - 30, hip[1] + 1], footB: [hip[0] - 28, hip[1] + 4] }; },
+  // Seat Stander: both feet on the seat, standing tall
+  d: (T, o) => { const s = T.seat || T.peg; const hip = [s[0] + 6, s[1] - 26]; const sh = [hip[0] + 8, hip[1] - 23]; return { ...o, hip, footA: [s[0] + 4, s[1] - 2], footB: [s[0], s[1] - 2], shoulder: sh, head: [sh[0] + 4, sh[1] - 13] }; },
+  // Knee Knocker: one knee on the seat, other foot on the peg
+  f: (T, o) => { const s = T.seat || T.peg; const hip = [s[0] + 8, s[1] - 16]; const sh = [hip[0] + 10, hip[1] - 22]; return { ...o, hip, footB: [s[0] - 10, s[1] - 1], shoulder: sh, head: [sh[0] + 5, sh[1] - 13] }; },
+  // Kiss of Death: standing on pegs, chest down on the bars
+  w: (T, o) => { const hip = [T.peg[0] - 4, T.peg[1] - 30]; const sh = [T.bar[0] - 10, T.bar[1] - 4]; return { ...o, hip, shoulder: sh, head: [T.bar[0] + 2, T.bar[1] - 10] }; },
+  // Can-Can: near leg kicked over to the front
+  e: (T, o) => ({ ...o, footA: [o.hip[0] + 30, o.hip[1] - 4] }),
+  // Cross-Up: near leg swung over the tank to the other side
+  q: (T, o) => ({ ...o, footA: [o.hip[0] + 24, o.hip[1] + 16], handB: [o.handA[0] - 5, o.handA[1] + 4] }),
+  // Highchair: sitting on the tank, legs over the handlebars
+  r: (T, o) => { const s = T.seat || T.peg; const hip = [s[0] + 18, s[1] - 4]; const sh = [hip[0] - 4, hip[1] - 23]; return { ...o, hip, shoulder: sh, head: [sh[0] + 1, sh[1] - 14], footA: [T.bar[0] + 10, T.bar[1] - 6], footB: [T.bar[0] + 7, T.bar[1] - 4], handA: [T.bar[0] - 1, T.bar[1] + 2], handB: [T.bar[0] - 4, T.bar[1] + 3] }; },
+  // Side Saddle: both legs hanging off the near side
+  z: (T, o) => ({ ...o, footA: [o.hip[0] + 14, o.hip[1] + 26], footB: [o.hip[0] + 9, o.hip[1] + 27] }),
+  // Switchback: sitting backwards, hands behind on the bars
+  x: (T, o) => { const s = T.seat || T.peg; const hip = [s[0] + 14, s[1] - 4]; const sh = [hip[0] - 6, hip[1] - 23]; return { ...o, hip, facing: -1, shoulder: sh, head: [sh[0] - 3, sh[1] - 14], footA: [hip[0] - 18, hip[1] + 22], footB: [hip[0] - 14, hip[1] + 23], handA: [T.bar[0] - 2, T.bar[1]], handB: [T.bar[0] - 5, T.bar[1] + 1] }; },
+  // Christ: standing on the seat, arms spread like a cross
+  v: (T, o) => { const s = T.seat || T.peg; const hip = [s[0] + 4, s[1] - 28]; const sh = [hip[0] + 2, hip[1] - 24]; return { ...o, hip, footA: [s[0] + 4, s[1] - 2], footB: [s[0], s[1] - 2], shoulder: sh, head: [sh[0] + 2, sh[1] - 14], handA: [sh[0] + 22, sh[1] - 2], handB: [sh[0] - 20, sh[1] - 2] }; },
+  // Peg Stand: standing on the pegs, one hand waving
+  t: (T, o) => { const hip = [T.peg[0] + 2, T.peg[1] - 32]; const sh = [hip[0] + 8, hip[1] - 23]; return { ...o, hip, footA: [T.peg[0], T.peg[1] - 1], footB: [T.peg[0] - 3, T.peg[1]], shoulder: sh, head: [sh[0] + 4, sh[1] - 13], handB: [sh[0] - 4, sh[1] - 20] }; },
 };
+// smooth blending between poses for the main rider
+const POSE_KEYS = ['hip', 'footA', 'footB', 'handA', 'handB', 'shoulder', 'head'];
+let poseState = null, poseT = 0;
+function blendPose(o) {
+  const now = performance.now(), dt = Math.min(0.05, (now - poseT) / 1000); poseT = now;
+  if (!poseState) { poseState = {}; for (const k of POSE_KEYS) poseState[k] = o[k].slice(); return o; }
+  const a = 1 - Math.exp(-dt * 12);
+  for (const k of POSE_KEYS) { poseState[k][0] += (o[k][0] - poseState[k][0]) * a; poseState[k][1] += (o[k][1] - poseState[k][1]) * a; o[k] = poseState[k].slice(); }
+  return o;
+}
 
 function drawVehicle(c, v, angle, trick, spin, withRider = true) {
   c.save();
@@ -1449,7 +1540,7 @@ function drawHUD() {
   if (curWheelie > 1) txt(`${Math.floor(curWheelie)} m wheelie`, 140, H - 82, 20, '#7dff7a');
   if (combo > 0) txt(`Combo: ${Math.floor(combo)}${comboTricks.size > 1 ? '  x' + (1 + (comboTricks.size - 1) * 0.5) : ''}`, 140, H - 56, 20, '#ffe14a');
   if (activeTrick) txt(TRICKS[activeTrick].name, W / 2, H * 0.32, 32, '#7dff7a', 'center', 5);
-  if (ang > CRASH_ANGLE - 0.3 && state === 'ride' && Math.floor(t * 8) % 2) txt('TOO FAR BACK!', W / 2, H * 0.4, 30, '#ff5050', 'center', 5);
+  if (((scraping && scrapeTime > 1) || ang > CRASH_ANGLE - 0.3) && state === 'ride' && Math.floor(t * 8) % 2) txt('TOO FAR BACK!', W / 2, H * 0.4, 30, '#ff5050', 'center', 5);
   // popups
   let py = H * 0.22;
   for (const p of popups) {
@@ -1464,7 +1555,7 @@ let ZOOM = 2.6, BIKE_X = 300;
 function computeZoom(v) {
   const T = v.type, span = T.wb + T.rR + T.rF + 60;
   ZOOM = Math.max(1.2, Math.min(3.0, (W * 0.42) / span, (H * 0.74) / (T.wb + T.rF * 2 + 70)));
-  BIKE_X = Math.max(140, W * 0.2) + T.rR * ZOOM;
+  BIKE_X = Math.max(200, W * 0.3) + T.rR * ZOOM;
 }
 function drawCrashedRider(c) {
   limb(c, [[0, 0], [0, -24]], 12, '#b0b0b0');
@@ -1486,7 +1577,7 @@ function render() {
     x += 120 / 60;
     return;
   }
-  for (const p of particles) { ctx.globalAlpha = Math.max(0, p.life * 1.5); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(bx + p.x * Z, road + p.y * Z, 3 * Z, 0, TAU); ctx.fill(); }
+  for (const p of particles) { ctx.globalAlpha = Math.max(0, p.life * 1.5); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(bx + p.x * Z, road + p.y * Z, (p.s || 3) * Z, 0, TAU); ctx.fill(); }
   ctx.globalAlpha = 1;
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(bx + bike.type.wb / 2 * Z, road + 2, (bike.type.wb / 2 + 20) * Z, 6, 0, 0, TAU); ctx.fill();
   const spin = -x / (bike.type.rR);
