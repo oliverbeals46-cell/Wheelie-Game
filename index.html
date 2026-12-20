@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Wheelie Game</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #5ec8f2; font-family: "Arial Rounded MT Bold", "Trebuchet MS", Arial, sans-serif; user-select: none; -webkit-user-select: none; }
+  canvas#game { display: block; width: 100vw; height: 100vh; touch-action: none; }
+  .overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(10, 30, 60, .55); z-index: 5; }
+  .overlay.show { display: flex; }
+  .panel { background: #fff; border: 5px solid #222; border-radius: 18px; padding: 22px 28px; text-align: center; box-shadow: 0 8px 0 #222; max-width: 92vw; }
+  .panel h1 { margin: 0 0 6px; font-size: 54px; color: #ff8a00; -webkit-text-stroke: 3px #222; letter-spacing: 2px; }
+  .panel h2 { margin: 0 0 10px; font-size: 38px; color: #e8262b; -webkit-text-stroke: 2px #222; }
+  .panel p { margin: 6px 0; font-size: 17px; color: #333; }
+  .btn { display: inline-block; margin: 8px 6px 0; padding: 12px 26px; font: inherit; font-size: 22px; color: #fff; background: #29b34a; border: 4px solid #222; border-radius: 12px; box-shadow: 0 5px 0 #222; cursor: pointer; }
+  .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #222; }
+  .btn.orange { background: #ff8a00; } .btn.blue { background: #2c7be5; } .btn.gray { background: #888; }
+  .keys { display: grid; grid-template-columns: auto auto; gap: 4px 16px; text-align: left; margin: 12px auto 4px; width: max-content; font-size: 15px; }
+  .keys b { display: inline-block; min-width: 30px; padding: 1px 6px; background: #eee; border: 2px solid #222; border-radius: 6px; text-align: center; }
+  /* Garage */
+  #garage { position: fixed; inset: 0; display: none; flex-direction: column; background: #ffe9b8; z-index: 6; }
+  #garage.show { display: flex; }
+  .gtop { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 14px; background: #ff8a00; border-bottom: 5px solid #222; }
+  .gtop h2 { margin: 0 10px 0 0; font-size: 32px; color: #fff; -webkit-text-stroke: 2px #222; }
+  .gtop input, .gtop select { font: inherit; font-size: 16px; padding: 7px 10px; border: 3px solid #222; border-radius: 10px; }
+  .gtop .coins { margin-left: auto; font-size: 24px; color: #fff; -webkit-text-stroke: 1px #222; }
+  .gtop .btn { margin: 0; padding: 6px 16px; font-size: 18px; }
+  #grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; padding: 14px; align-content: start; }
+  .card { background: #fff; border: 4px solid #222; border-radius: 14px; padding: 8px; text-align: center; box-shadow: 0 4px 0 #222; }
+  .card.equipped { background: #c9f7c9; }
+  .card canvas { width: 170px; height: 100px; background: linear-gradient(#bfe9ff, #e9f8ff); border-radius: 8px; }
+  .card .nm { font-size: 15px; font-weight: bold; margin: 4px 0 0; min-height: 36px; }
+  .card .tp { font-size: 12px; color: #666; }
+  .stat { display: flex; align-items: center; gap: 6px; font-size: 11px; margin: 2px 4px; }
+  .stat span { width: 48px; text-align: left; }
+  .bar { flex: 1; height: 8px; background: #ddd; border-radius: 4px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: #ff8a00; }
+  .card .btn { font-size: 15px; padding: 6px 12px; margin-top: 6px; }
+  .rar { font-size: 11px; font-weight: bold; }
+  .gbot { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 8px; background: #ff8a00; border-top: 5px solid #222; color: #fff; font-size: 18px; }
+  .gbot .btn { margin: 0; padding: 4px 14px; font-size: 18px; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="menu" class="overlay show">
+  <div class="panel">
+    <h1>WHEELIE GAME</h1>
+    <p>Wheelie down the never-ending road. Don't go too far back!</p>
+    <div class="keys">
+      <div><b>Space</b> / <b>↑</b></div><div>Hold to wheelie (gas)</div>
+      <div><b>↓</b> / <b>Shift</b></div><div>Brake (brings the front down)</div>
+      <div><b>A</b></div><div>No Hander</div>
+      <div><b>S</b></div><div>Superman</div>
+      <div><b>D</b></div><div>Seat Stand</div>
+      <div><b>F</b></div><div>One Footer</div>
+      <div><b>W</b></div><div>Kiss the Bars</div>
+      <div><b>E</b></div><div>Can-Can</div>
+      <div><b>G</b></div><div>Garage</div>
+    </div>
+    <p style="font-size:14px">Tricks build a combo. Land the front wheel to cash it in. Crash and you lose it!</p>
+    <button class="btn" id="playBtn">PLAY</button>
+    <button class="btn orange" id="garageBtn">GARAGE</button>
+  </div>
+</div>
+
+<div id="crash" class="overlay">
+  <div class="panel">
+    <h2>WIPEOUT!</h2>
+    <p id="crashInfo"></p>
+    <button class="btn" id="respawnBtn">RESPAWN (Space)</button>
+    <button class="btn orange" id="garageBtn2">GARAGE (G)</button>
+  </div>
+</div>
+
+<div id="garage">
+  <div class="gtop">
+    <h2>GARAGE</h2>
+    <input id="search" placeholder="Search vehicles...">
+    <select id="typeFilter"></select>
+    <select id="showFilter">
+      <option value="all">All</option>
+      <option value="owned">Owned</option>
+      <option value="afford">Can afford</option>
+    </select>
+    <span class="coins" id="gCoins"></span>
+    <button class="btn" id="closeGarage">RIDE!</button>
+  </div>
+  <div id="grid"></div>
+  <div class="gbot">
+    <button class="btn blue" id="prevPage">◀</button>
+    <span id="pageInfo"></span>
+    <button class="btn blue" id="nextPage">▶</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+// ---------- Helpers ----------
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const PX_PER_M = 20;
+
+// ---------- Vehicle types ----------
+// Local coords: rear axle at (0,0), x forward, y down. seat/bar/peg are rider points.
+const TYPES = [
+  { id: 'bmx', name: 'BMX', rR: 17, rF: 17, wb: 58, P: 5.0, G: 3.4, B: 1.32, spd: 300, kind: 'bike', seat: [16, -32], bar: [50, -44], peg: [27, -4] },
+  { id: 'mtb', name: 'Mountain Bike', rR: 20, rF: 20, wb: 66, P: 5.0, G: 3.5, B: 1.30, spd: 320, kind: 'bike', seat: [18, -40], bar: [56, -48], peg: [30, -4] },
+  { id: 'dirt', name: 'Dirt Bike', rR: 22, rF: 22, wb: 74, P: 5.6, G: 3.9, B: 1.28, spd: 390, kind: 'moto', seat: [22, -38], bar: [56, -54], peg: [30, -8] },
+  { id: 'sport', name: 'Sport Bike', rR: 20, rF: 20, wb: 80, P: 5.8, G: 4.1, B: 1.25, spd: 460, kind: 'moto', seat: [20, -36], bar: [60, -40], peg: [30, -10] },
+  { id: 'chopper', name: 'Chopper', rR: 21, rF: 19, wb: 100, P: 5.6, G: 4.0, B: 1.20, spd: 370, kind: 'moto', seat: [26, -28], bar: [70, -60], peg: [52, -10] },
+  { id: 'minimoto', name: 'Mini Moto', rR: 12, rF: 12, wb: 46, P: 5.0, G: 3.4, B: 1.34, spd: 270, kind: 'moto', seat: [12, -26], bar: [36, -36], peg: [20, -4] },
+  { id: 'scooter', name: 'Kick Scooter', rR: 8, rF: 8, wb: 52, P: 4.8, G: 3.3, B: 1.36, spd: 240, kind: 'stand', seat: null, bar: [52, -62], peg: [22, -6] },
+  { id: 'penny', name: 'Penny-Farthing', rR: 9, rF: 34, wb: 44, P: 5.2, G: 3.6, B: 1.22, spd: 280, kind: 'bike', seat: [28, -64], bar: [44, -66], peg: [44, -26] },
+  { id: 'wheelchair', name: 'Wheelchair', rR: 22, rF: 6, wb: 34, P: 4.8, G: 3.2, B: 1.38, spd: 220, kind: 'sit', seat: [8, -24], bar: [2, -20], peg: [38, -8] },
+  { id: 'quad', name: 'Quad ATV', rR: 15, rF: 15, wb: 62, P: 5.6, G: 4.0, B: 1.24, spd: 360, kind: 'moto', seat: [22, -34], bar: [50, -46], peg: [30, -10] },
+  { id: 'kart', name: 'Go-Kart', rR: 10, rF: 9, wb: 58, P: 5.4, G: 3.8, B: 1.22, spd: 400, kind: 'sit', seat: [14, -14], bar: [40, -26], peg: [54, -8] },
+  { id: 'mower', name: 'Lawn Mower', rR: 11, rF: 7, wb: 58, P: 5.0, G: 3.6, B: 1.26, spd: 230, kind: 'sit', seat: [14, -32], bar: [40, -38], peg: [42, -14] },
+  { id: 'cart', name: 'Shopping Cart', rR: 6, rF: 6, wb: 56, P: 4.8, G: 3.4, B: 1.30, spd: 250, kind: 'sit', seat: [26, -30], bar: [-4, -46], peg: [46, -22] },
+  { id: 'couch', name: 'Couch', rR: 6, rF: 6, wb: 80, P: 5.0, G: 3.7, B: 1.22, spd: 260, kind: 'sit', seat: [36, -26], bar: [20, -26], peg: [66, -6] },
+  { id: 'toilet', name: 'Toilet', rR: 6, rF: 6, wb: 44, P: 5.0, G: 3.5, B: 1.28, spd: 250, kind: 'sit', seat: [12, -30], bar: [26, -30], peg: [40, -6] },
+  { id: 'car', name: 'Car', rR: 16, rF: 16, wb: 100, P: 5.8, G: 4.2, B: 1.15, spd: 430, kind: 'cab', head: [48, -42] },
+  { id: 'muscle', name: 'Muscle Car', rR: 18, rF: 16, wb: 112, P: 6.0, G: 4.3, B: 1.12, spd: 500, kind: 'cab', head: [46, -38] },
+  { id: 'truck', name: 'Pickup Truck', rR: 20, rF: 20, wb: 120, P: 6.0, G: 4.4, B: 1.12, spd: 410, kind: 'cab', head: [76, -54] },
+  { id: 'monster', name: 'Monster Truck', rR: 36, rF: 36, wb: 112, P: 6.2, G: 4.4, B: 1.15, spd: 420, kind: 'cab', head: [58, -84] },
+  { id: 'tractor', name: 'Tractor', rR: 32, rF: 16, wb: 80, P: 5.6, G: 4.0, B: 1.20, spd: 260, kind: 'cab', head: [6, -74] },
+  { id: 'bus', name: 'School Bus', rR: 20, rF: 20, wb: 170, P: 6.4, G: 4.6, B: 1.05, spd: 340, kind: 'cab', head: [178, -72] },
+];
+const TYPE_BY_ID = Object.fromEntries(TYPES.map(t => [t.id, t]));
+
+// ---------- Generate thousands of vehicles ----------
+const ADJ = ['Red', 'Blaze', 'Shadow', 'Turbo', 'Neon', 'Thunder', 'Frost', 'Viper', 'Lava', 'Ghost', 'Golden', 'Rusty', 'Cosmic', 'Toxic', 'Midnight', 'Solar', 'Storm', 'Candy', 'Jungle', 'Arctic', 'Hyper', 'Mega', 'Ultra', 'Pixel', 'Retro', 'Savage', 'Royal', 'Crimson', 'Electric', 'Atomic'];
+const NOUN = ['Rider', 'Rocket', 'Beast', 'Fury', 'Dash', 'Bolt', 'Hawk', 'Wolf', 'Comet', 'Racer', 'Blade', 'Fang', 'Cyclone', 'Spark', 'King', 'Phantom', 'Cobra', 'Raptor', 'Jet', 'Titan'];
+const SUFFIX = ['', ' II', ' III', ' IV', ' X'];
+const RARITY = [
+  { name: 'Common', col: '#777' }, { name: 'Rare', col: '#2c7be5' }, { name: 'Epic', col: '#9b35d6' },
+  { name: 'Legendary', col: '#ff8a00' }, { name: 'MYTHIC', col: '#e8262b' }];
+const COUNT = 3000;
+const VEHICLES = [];
+for (let i = 0; i < COUNT; i++) {
+  const r = mulberry32(i * 9973 + 17);
+  let type;
+  if (i === 0) type = TYPE_BY_ID.bmx;
+  else if (i <= TYPES.length) type = TYPES[i - 1];
+  else type = TYPES[Math.floor(r() * TYPES.length)];
+  const tier = i / COUNT; // 0..1
+  const rarity = i === 0 ? 0 : Math.min(4, Math.floor(Math.pow(tier, 0.8) * 5));
+  const hue = Math.floor(r() * 360);
+  let paint = `hsl(${hue},${60 + r() * 30 | 0}%,${42 + r() * 16 | 0}%)`;
+  let accent = `hsl(${(hue + 150 + r() * 60) % 360 | 0},70%,${50 + r() * 15 | 0}%)`;
+  let special = null;
+  if (rarity >= 3 && r() < 0.25) { special = 'gold'; paint = '#f2c230'; accent = '#fff3a0'; }
+  if (rarity >= 4 && r() < 0.3) { special = 'rainbow'; }
+  if (rarity === 2 && r() < 0.15) { special = 'chrome'; paint = '#c9d3dc'; accent = '#5a6b7a'; }
+  const name = i === 0 ? 'Starter BMX' : `${ADJ[i % ADJ.length]} ${NOUN[Math.floor(i / ADJ.length) % NOUN.length]}${SUFFIX[Math.floor(i / 600) % 5]} ${type.name}`;
+  const speed = type.spd * (0.85 + tier * 0.7 + r() * 0.1);
+  const power = type.P * (0.96 + r() * 0.08);
+  const control = 1.4 + tier * 1.6 + r() * 0.4; // damping: higher = easier
+  const balance = type.B + (r() - 0.5) * 0.06;
+  const price = i === 0 ? 0 : Math.round((60 + i * 4 + Math.pow(i, 1.35) * 0.9) / 10) * 10;
+  VEHICLES.push({ id: i, name, type, paint, accent, special, rarity, speed, power, control, balance, price, hue, rider: `hsl(${(hue + 200) % 360},70%,45%)` });
+}
+
+// ---------- Save data ----------
+const SAVE_KEY = 'wheelieGameSave_v1';
+let save = { coins: 0, owned: [0], equipped: 0, best: 0, bestWheelie: 0 };
+try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && Array.isArray(s.owned)) save = Object.assign(save, s); } catch (e) {}
+function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+let ownedSet = new Set(save.owned);
+
+// ---------- Canvas ----------
+const cv = document.getElementById('game');
+const ctx = cv.getContext('2d');
+let W = 960, H = 540, scale = 1, dpr = 1;
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  cv.width = Math.floor(innerWidth * dpr); cv.height = Math.floor(innerHeight * dpr);
+  scale = innerHeight / 540; H = 540; W = innerWidth / scale;
+}
+addEventListener('resize', resize); resize();
+
+// ---------- Audio ----------
+let actx = null, engOsc = null, engGain = null;
+function initAudio() {
+  if (actx) return;
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    engOsc = actx.createOscillator(); engOsc.type = 'sawtooth';
+    const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600;
+    engGain = actx.createGain(); engGain.gain.value = 0;
+    engOsc.connect(f); f.connect(engGain); engGain.connect(actx.destination); engOsc.start();
+  } catch (e) { actx = null; }
+}
+function beep(freq, dur, type = 'square', vol = 0.12) {
+  if (!actx) return;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = freq; g.gain.value = vol;
+  g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+  o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+}
+function crashSound() {
+  if (!actx) return;
+  const len = actx.sampleRate * 0.5, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const s = actx.createBufferSource(), g = actx.createGain(); g.gain.value = 0.35;
+  s.buffer = buf; s.connect(g); g.connect(actx.destination); s.start();
+}
+
+// ---------- Input ----------
+const keys = {};
+const TRICKS = {
+  a: { name: 'No Hander', pts: 40, dB: 0.05 },
+  s: { name: 'Superman', pts: 60, dB: 0.08 },
+  d: { name: 'Seat Stand', pts: 50, dB: -0.06 },
+  f: { name: 'One Footer', pts: 30, dB: 0.03 },
+  w: { name: 'Kiss the Bars', pts: 45, dB: -0.05 },
+  e: { name: 'Can-Can', pts: 35, dB: 0.04 },
+};
+addEventListener('keydown', e => {
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if ([' ', 'ArrowUp', 'ArrowDown'].includes(k)) e.preventDefault();
+  if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+  keys[k] = true; initAudio();
+  if (k === ' ' && state === 'dead' && deadTimer > 0.6) respawn();
+  if (k === 'r' && state === 'dead') respawn();
+  if (k === 'g' && !garageOpen && (state === 'dead' || state === 'menu')) openGarage();
+});
+addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; keys[k] = false; });
+let pointerDown = false;
+cv.addEventListener('pointerdown', () => { pointerDown = true; initAudio(); });
+addEventListener('pointerup', () => { pointerDown = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; pointerDown = false; });
+
+// ---------- Game state ----------
+let state = 'menu'; // menu | ride | dead
+let bike; // current vehicle
+let ang = 0, angVel = 0, x = 0, runCoins = 0, wheelieDist = 0, curWheelie = 0;
+let combo = 0, comboTricks = new Set(), activeTrick = null, popups = [], deadTimer = 0;
+let rider = null, wreck = null, particles = [], t = 0, bestWheelieRun = 0;
+const CRASH_ANGLE = 1.95;
+
+function resetRun() {
+  bike = VEHICLES[save.equipped] || VEHICLES[0];
+  ang = 0; angVel = 0; x = 0; runCoins = 0; wheelieDist = 0; curWheelie = 0;
+  combo = 0; comboTricks.clear(); activeTrick = null; popups = []; rider = null; wreck = null; particles = []; bestWheelieRun = 0;
+}
+function respawn() {
+  document.getElementById('crash').classList.remove('show');
+  resetRun(); state = 'ride';
+}
+function startGame() {
+  initAudio();
+  document.getElementById('menu').classList.remove('show');
+  resetRun(); state = 'ride';
+}
+function popup(text, col = '#fff', big = false) { popups.push({ text, col, big, life: 1.4 }); }
+
+function bankCombo() {
+  if (combo > 0) {
+    const mult = 1 + (comboTricks.size - 1) * 0.5;
+    const earned = Math.floor(combo * mult / 5);
+    if (earned > 0) {
+      save.coins += earned; runCoins += earned;
+      popup(`+${earned} coins! ${comboTricks.size > 1 ? 'x' + mult + ' combo' : ''}`, '#ffe14a', true);
+      beep(880, 0.12, 'square'); setTimeout(() => beep(1320, 0.15, 'square'), 90);
+    }
+  }
+  combo = 0; comboTricks.clear();
+}
+
+function crash() {
+  state = 'dead'; deadTimer = 0;
+  if (combo > 0) popup('Combo lost!', '#ff5050', true);
+  combo = 0; comboTricks.clear();
+  crashSound();
+  const dist = Math.floor(x / PX_PER_M);
+  let newBest = false;
+  if (dist > save.best) { save.best = dist; newBest = true; }
+  if (bestWheelieRun > save.bestWheelie) save.bestWheelie = Math.floor(bestWheelieRun);
+  persist();
+  const spd = bike.speed;
+  rider = { x: 0, y: -40, vx: spd * 0.25, vy: -260, rot: 0, vr: -9 };
+  wreck = { x: 0, vx: spd * 0.5, ang, vang: 4 };
+  for (let i = 0; i < 18; i++) particles.push({ x: 0, y: 0, vx: (Math.random() - 0.3) * 300, vy: -Math.random() * 250, life: 0.8, c: '#b9a27a' });
+  document.getElementById('crashInfo').innerHTML =
+    `Distance: <b>${dist} m</b>${newBest ? ' — NEW BEST!' : ''}<br>Coins this run: <b>${runCoins}</b><br>Best: ${save.best} m &nbsp;·&nbsp; Longest wheelie: ${save.bestWheelie} m<br>Total coins: <b>${save.coins}</b>`;
+  setTimeout(() => { if (state === 'dead' && !garageOpen) document.getElementById('crash').classList.add('show'); }, 1100);
+}
+
+function update(dt) {
+  t += dt;
+  if (state === 'ride') {
+    const gas = keys[' '] || keys['ArrowUp'] || pointerDown;
+    const brake = keys['ArrowDown'] || keys['Shift'];
+    // Trick input (only in a wheelie)
+    let trickKey = null;
+    if (ang > 0.35) for (const k in TRICKS) if (keys[k]) { trickKey = k; break; }
+    if (trickKey !== activeTrick) {
+      activeTrick = trickKey;
+      if (trickKey) { popup(TRICKS[trickKey].name + '!', '#7dff7a'); comboTricks.add(trickKey); beep(600, 0.08, 'triangle'); }
+    }
+    const B = bike.balance + (activeTrick ? TRICKS[activeTrick].dB : 0);
+    const G = bike.type.G;
+    let torque = -G * Math.sin(B - ang);
+    if (gas) torque += bike.power;
+    if (brake) torque -= 6;
+    if (ang <= 0.001 && torque < 0) torque = 0;
+    angVel += torque * dt;
+    angVel *= Math.max(0, 1 - bike.control * dt);
+    ang += angVel * dt;
+    if (ang <= 0) {
+      if (angVel < -1.2) { particles.push({ x: bike.type.wb, y: 0, vx: 60, vy: -80, life: 0.4, c: '#ccc' }); }
+      ang = 0; angVel = Math.max(0, angVel);
+      if (curWheelie > 0) {
+        if (curWheelie > 15) popup(`${Math.floor(curWheelie)} m wheelie!`, '#fff');
+        bestWheelieRun = Math.max(bestWheelieRun, curWheelie);
+      }
+      curWheelie = 0;
+      bankCombo();
+      activeTrick = null;
+    }
+    const speed = bike.speed * (gas ? 1 : 0.92);
+    const dx = speed * dt; x += dx;
+    if (ang > 0.15) {
+      const m = dx / PX_PER_M;
+      wheelieDist += m; curWheelie += m;
+      bestWheelieRun = Math.max(bestWheelieRun, curWheelie);
+      const before = Math.floor((wheelieDist - m) / 4), after = Math.floor(wheelieDist / 4);
+      if (after > before) { save.coins += after - before; runCoins += after - before; }
+      if (activeTrick) combo += TRICKS[activeTrick].pts * dt * (1 + ang * 0.3);
+    }
+    if (Math.random() < 0.5) particles.push({ x: -bike.type.rR * 0.3, y: 0, vx: -speed * 0.2 - Math.random() * 40, vy: -Math.random() * 40, life: 0.5, c: 'rgba(200,200,200,0.8)' });
+    if (ang > CRASH_ANGLE) crash();
+    if (engGain) { engGain.gain.value = 0.035; engOsc.frequency.value = 50 + (gas ? 40 : 0) + ang * 40; }
+    if (Math.floor(t * 4) % 20 === 0) persist();
+  } else {
+    if (engGain) engGain.gain.value = 0;
+  }
+  if (state === 'dead') {
+    deadTimer += dt;
+    rider.vy += 900 * dt; rider.x += rider.vx * dt; rider.y += rider.vy * dt; rider.rot += rider.vr * dt;
+    if (rider.y > -6) { rider.y = -6; rider.vy *= -0.35; rider.vx *= 0.7; rider.vr *= 0.6; }
+    wreck.x += wreck.vx * dt; wreck.vx *= Math.max(0, 1 - 1.5 * dt);
+    if (wreck.ang < Math.PI * 0.95) { wreck.vang += 6 * dt; wreck.ang = Math.min(Math.PI * 0.95, wreck.ang + wreck.vang * dt); }
+  }
+  for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt; p.life -= dt; }
+  particles = particles.filter(p => p.life > 0);
+  for (const p of popups) p.life -= dt;
+  popups = popups.filter(p => p.life > 0);
+  saveTick += dt; if (saveTick > 3) { saveTick = 0; persist(); }
+}
+let saveTick = 0;
+
+// ---------- Drawing: vehicle ----------
+function paintOf(v) { return v.special === 'rainbow' ? `hsl(${(t * 120) % 360},90%,55%)` : v.paint; }
+function wheel(c, x, y, r, style = 'spoke', spin = 0) {
+  c.fillStyle = '#222'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+  if (style === 'tiny') return;
+  const inner = style === 'fat' ? r * 0.55 : r * 0.78;
+  c.fillStyle = style === 'fat' ? '#bbb' : '#eee';
+  c.beginPath(); c.arc(x, y, inner, 0, TAU); c.fill();
+  c.strokeStyle = '#666'; c.lineWidth = Math.max(1, r * 0.06);
+  const n = style === 'fat' ? 5 : 8;
+  for (let i = 0; i < n; i++) { const a = spin + i * TAU / n; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * inner, y + Math.sin(a) * inner); c.stroke(); }
+  c.fillStyle = '#444'; c.beginPath(); c.arc(x, y, Math.max(2, r * 0.15), 0, TAU); c.fill();
+}
+function line(c, pts, w, col) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.stroke(); }
+function poly(c, pts, fill, stroke = '#222', w = 2.5) { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); c.fillStyle = fill; c.fill(); if (stroke) { c.strokeStyle = stroke; c.lineWidth = w; c.stroke(); } }
+function rrect(c, x, y, w, h, r, fill, stroke = '#222', lw = 2.5) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); c.fillStyle = fill; c.fill(); if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); } }
+
+function drawBody(c, v, spin) {
+  const T = v.type, p = paintOf(v), a = v.accent, fy = T.rR - T.rF, wb = T.wb;
+  switch (T.id) {
+    case 'bmx': case 'mtb': {
+      const s = T.seat, b = T.bar, bb = [T.peg[0], T.peg[1] + 2];
+      wheel(c, 0, 0, T.rR, 'spoke', spin); wheel(c, wb, fy, T.rF, 'spoke', spin);
+      line(c, [[0, 0], bb, [s[0] + 2, s[1] + 6], [0, 0]], 4, p);
+      line(c, [bb, [b[0] - 6, b[1] + 8], [s[0] + 2, s[1] + 6]], 4, p);
+      line(c, [[wb, fy], [b[0] - 2, b[1] + 4]], 4, a);
+      line(c, [[b[0] - 6, b[1]], [b[0] + 4, b[1] - 2]], 3.5, '#333');
+      line(c, [[s[0] - 6, s[1] + 2], [s[0] + 8, s[1] + 2]], 5, '#222');
+      line(c, [[bb[0] - 6, bb[1] - 4], [bb[0] + 6, bb[1] + 4]], 3, '#555');
+      break;
+    }
+    case 'penny': {
+      wheel(c, 0, 0, T.rR, 'spoke', spin * 3); wheel(c, wb, fy, T.rF, 'spoke', spin * 0.3);
+      line(c, [[0, 0], [10, -40], [wb - 6, fy - T.rF - 4], [wb, fy]], 4, p);
+      line(c, [[wb - 10, fy - T.rF - 6], [wb + 8, fy - T.rF - 8]], 3.5, '#333');
+      line(c, [[T.seat[0] - 6, T.seat[1] + 2], [T.seat[0] + 8, T.seat[1] + 2]], 5, '#222');
+      break;
+    }
+    case 'dirt': case 'minimoto': case 'quad': {
+      const k = T.rR / 22;
+      const isQ = T.id === 'quad';
+      wheel(c, 0, 0, T.rR, isQ ? 'fat' : 'spoke', spin); wheel(c, wb, fy, T.rF, isQ ? 'fat' : 'spoke', spin);
+      line(c, [[0, 0], [wb * 0.4, -14 * k]], 5, '#555');
+      line(c, [[wb, fy], [wb * 0.75, -50 * k]], 5, '#888');
+      poly(c, [[wb * 0.25, -22 * k], [wb * 0.65, -24 * k], [wb * 0.6, -8 * k], [wb * 0.32, -6 * k]], '#444');
+      poly(c, [[-T.rR * 0.7, -T.rR * 0.9], [wb * 0.2, -38 * k], [wb * 0.72, -46 * k], [wb * 0.78, -36 * k], [wb * 0.5, -24 * k], [wb * 0.1, -22 * k]], p);
+      poly(c, [[wb * 0.7, -40 * k], [wb + T.rF * 0.6, -T.rF * 1.1 + fy], [wb + T.rF * 0.9, -T.rF * 0.7 + fy], [wb * 0.8, -32 * k]], a);
+      line(c, [[T.bar[0] - 6, T.bar[1]], [T.bar[0] + 4, T.bar[1] - 2]], 4, '#222');
+      line(c, [[-4, -10 * k], [wb * 0.35, -16 * k]], 4, '#bbb');
+      if (isQ) poly(c, [[-T.rR, -T.rR * 1.1], [T.rR * 0.6, -T.rR * 1.1], [T.rR * 0.4, -T.rR * 0.8], [-T.rR * 1.1, -T.rR * 0.8]], a);
+      break;
+    }
+    case 'sport': {
+      wheel(c, 0, 0, T.rR, 'spoke', spin); wheel(c, wb, fy, T.rF, 'spoke', spin);
+      line(c, [[wb, fy], [wb - 12, -44]], 5, '#888');
+      line(c, [[0, 0], [30, -12]], 5, '#555');
+      poly(c, [[-10, -28], [10, -32], [40, -30], [58, -44], [72, -40], [wb + 6, -24], [60, -8], [28, -8], [10, -18]], p);
+      poly(c, [[56, -44], [66, -56], [74, -40]], 'rgba(160,220,255,0.8)');
+      poly(c, [[24, -20], [52, -22], [50, -10], [28, -10]], a);
+      line(c, [[-4, -16], [24, -12]], 4, '#bbb');
+      break;
+    }
+    case 'chopper': {
+      wheel(c, 0, 0, T.rR, 'spoke', spin); wheel(c, wb, fy, T.rF, 'spoke', spin);
+      line(c, [[wb, fy], [wb - 30, -60]], 4, '#ccc');
+      line(c, [[wb - 30, -60], [T.bar[0] - 4, T.bar[1] - 4]], 4, '#ccc');
+      line(c, [[0, 0], [26, -24], [60, -30], [wb - 30, -54]], 5, '#333');
+      poly(c, [[40, -40], [68, -42], [64, -26], [44, -26]], p);
+      rrect(c, 30, -24, 30, 18, 6, '#999');
+      line(c, [[-10, -8], [40, -10]], 4, '#ddd');
+      poly(c, [[14, -32], [36, -30], [30, -24], [14, -24]], a);
+      break;
+    }
+    case 'scooter': {
+      wheel(c, 0, 0, T.rR, 'tiny'); wheel(c, wb, fy, T.rF, 'tiny');
+      c.fillStyle = '#ddd'; c.beginPath(); c.arc(0, 0, T.rR * 0.5, 0, TAU); c.arc(wb, fy, T.rF * 0.5, 0, TAU); c.fill();
+      rrect(c, -2, -8, wb - 4, 5, 2, p);
+      line(c, [[wb, fy], [T.bar[0], T.bar[1]]], 4, '#888');
+      line(c, [[T.bar[0] - 8, T.bar[1]], [T.bar[0] + 6, T.bar[1]]], 4, a);
+      break;
+    }
+    case 'wheelchair': {
+      wheel(c, 0, 0, T.rR, 'spoke', spin); wheel(c, wb, fy, T.rF, 'tiny');
+      line(c, [[-2, -42], [-4, -22], [22, -22], [30, -8], [wb, fy]], 4, p);
+      line(c, [[-2, -42], [-10, -44]], 4, '#222');
+      line(c, [[30, -8], [40, -6]], 4, a);
+      c.strokeStyle = '#999'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, T.rR + 3, 0, TAU); c.stroke();
+      break;
+    }
+    case 'kart': {
+      wheel(c, 0, 0, T.rR, 'fat', spin); wheel(c, wb, fy, T.rF, 'fat', spin);
+      poly(c, [[-8, -6], [wb + 8, -4], [wb + 4, -14], [36, -16], [26, -10], [-6, -14]], p);
+      rrect(c, 4, -30, 10, 20, 4, a);
+      line(c, [[34, -14], [T.bar[0], T.bar[1]]], 3, '#333');
+      line(c, [[T.bar[0] - 2, T.bar[1] - 6], [T.bar[0] + 2, T.bar[1] + 6]], 4, '#222');
+      break;
+    }
+    case 'mower': {
+      wheel(c, 0, 0, T.rR, 'fat', spin); wheel(c, wb, fy, T.rF, 'fat', spin);
+      rrect(c, -10, -22, wb + 18, 16, 6, p);
+      poly(c, [[30, -22], [wb + 8, -22], [wb + 8, -32], [36, -34]], a);
+      rrect(c, 4, -32, 18, 10, 4, '#333');
+      line(c, [[34, -24], [T.bar[0], T.bar[1]]], 3, '#333');
+      line(c, [[T.bar[0] - 6, T.bar[1]], [T.bar[0] + 6, T.bar[1]]], 4, '#222');
+      break;
+    }
+    case 'cart': {
+      wheel(c, 0, 0, T.rR, 'tiny'); wheel(c, wb, fy, T.rF, 'tiny');
+      line(c, [[0, -6], [wb, -6]], 3, '#888');
+      poly(c, [[-4, -16], [wb + 6, -16], [wb + 12, -50], [-8, -50]], 'rgba(255,255,255,0.15)', p, 3);
+      c.strokeStyle = p; c.lineWidth = 1.5;
+      for (let i = 1; i < 6; i++) { const xx = -6 + i * (wb + 16) / 6; c.beginPath(); c.moveTo(xx, -16); c.lineTo(xx + (i - 3) * 0.6, -50); c.stroke(); }
+      c.beginPath(); c.moveTo(-6, -33); c.lineTo(wb + 9, -33); c.stroke();
+      line(c, [[-8, -50], [-14, -56]], 4, a);
+      break;
+    }
+    case 'couch': {
+      wheel(c, 0, 0, T.rR, 'tiny'); wheel(c, wb, fy, T.rF, 'tiny');
+      rrect(c, -8, -30, wb + 16, 26, 8, p);
+      rrect(c, -12, -50, 18, 46, 8, p);
+      rrect(c, wb - 4, -38, 16, 34, 8, p);
+      rrect(c, 8, -32, wb - 14, 10, 4, a);
+      break;
+    }
+    case 'toilet': {
+      wheel(c, 0, 0, T.rR, 'tiny'); wheel(c, wb, fy, T.rF, 'tiny');
+      rrect(c, -8, -64, 16, 34, 4, '#fafafa');
+      poly(c, [[10, -6], [30, -6], [40, -28], [0, -28]], '#fafafa');
+      rrect(c, -2, -32, 44, 6, 3, p);
+      line(c, [[-6, -58], [-1, -58]], 3, a);
+      break;
+    }
+    case 'car': case 'muscle': {
+      wheel(c, 0, 0, T.rR, 'fat', spin); wheel(c, wb, fy, T.rF, 'fat', spin);
+      const mus = T.id === 'muscle';
+      poly(c, [[-30, -8], [-32, -26], [10, mus ? -30 : -28], [26, -50], [70, -50], [88, mus ? -32 : -30], [wb + 30, -24], [wb + 32, -8], [wb + 18, -8], [wb, -22 + fy], [wb - 18, -8], [18, -8], [0, -22], [-18, -8]], p);
+      poly(c, [[30, -46], [50, -46], [50, -32], [20, -32]], 'rgba(160,220,255,0.9)');
+      poly(c, [[54, -46], [68, -46], [80, -32], [54, -32]], 'rgba(160,220,255,0.9)');
+      line(c, [[-24, -18], [wb + 26, -18]], 3, a);
+      if (mus) poly(c, [[-32, -26], [-38, -36], [-22, -36], [-20, -28]], '#222');
+      c.fillStyle = '#ffe680'; c.fillRect(wb + 24, -22, 6, 5);
+      break;
+    }
+    case 'truck': {
+      wheel(c, 0, 0, T.rR, 'fat', spin); wheel(c, wb, fy, T.rF, 'fat', spin);
+      poly(c, [[-34, -10], [-34, -36], [56, -36], [62, -64], [96, -64], [108, -40], [wb + 36, -34], [wb + 36, -10], [wb + 22, -10], [wb, -26], [wb - 22, -10], [22, -10], [0, -26], [-22, -10]], p);
+      poly(c, [[66, -60], [94, -60], [102, -42], [66, -42]], 'rgba(160,220,255,0.9)');
+      line(c, [[-30, -22], [wb + 32, -22]], 3, a);
+      break;
+    }
+    case 'monster': {
+      wheel(c, 0, 0, T.rR, 'fat', spin); wheel(c, wb, fy, T.rF, 'fat', spin);
+      line(c, [[0, 0], [20, -40]], 5, '#888'); line(c, [[wb, fy], [wb - 20, -40]], 5, '#888');
+      poly(c, [[-30, -40], [-30, -62], [30, -62], [40, -92], [80, -92], [92, -66], [wb + 34, -60], [wb + 34, -40]], p);
+      poly(c, [[46, -88], [76, -88], [86, -68], [46, -68]], 'rgba(160,220,255,0.9)');
+      line(c, [[-26, -50], [wb + 30, -50]], 4, a);
+      break;
+    }
+    case 'tractor': {
+      wheel(c, wb, fy, T.rF, 'fat', spin);
+      rrect(c, 10, -40, wb + 10, 28, 6, p);
+      poly(c, [[-14, -40], [-14, -88], [28, -88], [28, -40]], 'rgba(160,220,255,0.6)', '#222', 3);
+      rrect(c, -18, -92, 50, 8, 3, a);
+      line(c, [[wb - 10, -40], [wb - 10, -62]], 5, '#333');
+      wheel(c, 0, 0, T.rR, 'fat', spin);
+      break;
+    }
+    case 'bus': {
+      wheel(c, 0, 0, T.rR, 'fat', spin); wheel(c, wb, fy, T.rF, 'fat', spin);
+      rrect(c, -50, -86, wb + 100, 76, 10, v.special ? p : '#f7c01b');
+      for (let i = 0; i < 8; i++) rrect(c, -40 + i * 26, -76, 20, 22, 3, 'rgba(160,220,255,0.9)', '#222', 2);
+      line(c, [[-46, -44], [wb + 46, -44]], 4, v.special ? a : '#222');
+      line(c, [[-46, -36], [wb + 46, -36]], 3, p);
+      c.fillStyle = '#222'; c.font = 'bold 11px Arial'; c.fillText('SCHOOL BUS', 30, -48);
+      break;
+    }
+  }
+}
+
+// Rider: draws a cartoon rider. pts in vehicle local coords.
+function drawRider(c, v, trick, time) {
+  const T = v.type, col = v.rider, skin = '#f2c79b';
+  if (T.kind === 'cab') {
+    const h = T.head;
+    c.save(); c.beginPath(); c.arc(h[0], h[1], 9, 0, TAU); c.fillStyle = skin; c.fill(); c.strokeStyle = '#222'; c.lineWidth = 2; c.stroke();
+    c.beginPath(); c.arc(h[0], h[1] - 2, 9.5, Math.PI, 0); c.fillStyle = col; c.fill(); c.stroke();
+    if (trick) { // arm out the window waving
+      const wave = Math.sin(time * 14) * 8;
+      line(c, [[h[0] + 4, h[1] + 10], [h[0] + 14, h[1] - 6], [h[0] + 18 + wave * 0.3, h[1] - 22 + wave]], 5, col);
+      c.beginPath(); c.arc(h[0] + 18 + wave * 0.3, h[1] - 24 + wave, 4, 0, TAU); c.fillStyle = skin; c.fill();
+    }
+    c.restore(); return;
+  }
+  let hip = T.kind === 'stand' ? [T.peg[0] - 2, T.peg[1] - 30] : [T.seat[0], T.seat[1] - 4];
+  let footA = [T.peg[0], T.peg[1]], footB = [T.peg[0] - 4, T.peg[1] + 1];
+  let handA = [T.bar[0], T.bar[1]], handB = [T.bar[0] - 3, T.bar[1] + 1];
+  const sit = T.kind === 'sit';
+  let dir = [T.bar[0] - hip[0], T.bar[1] - hip[1] - 50];
+  if (sit) dir = [2, -30];
+  let dl = Math.hypot(dir[0], dir[1]); dir = [dir[0] / dl, dir[1] / dl];
+  let shoulder = [hip[0] + dir[0] * 26, hip[1] + dir[1] * 26];
+  let head = [shoulder[0] + dir[0] * 13, shoulder[1] + dir[1] * 13];
+  switch (trick) {
+    case 'a': handA = [shoulder[0] - 4, shoulder[1] - 24]; handB = [shoulder[0] + 8, shoulder[1] - 22]; break;
+    case 's': hip = [hip[0] - 10, hip[1] - 14]; footA = [hip[0] - 34, hip[1] - 6]; footB = [hip[0] - 32, hip[1] - 2];
+      dir = [T.bar[0] - hip[0], T.bar[1] - hip[1]]; dl = Math.hypot(dir[0], dir[1]); dir = [dir[0] / dl, dir[1] / dl];
+      shoulder = [hip[0] + dir[0] * 26, hip[1] + dir[1] * 26]; head = [shoulder[0] + dir[0] * 10 + 2, shoulder[1] + dir[1] * 10 - 8]; break;
+    case 'd': { const s = T.seat || T.peg; footA = [s[0] + 2, s[1] - 2]; footB = [s[0] - 2, s[1] - 2]; hip = [s[0] + 4, s[1] - 30];
+      shoulder = [hip[0] + 6, hip[1] - 26]; head = [shoulder[0] + 3, shoulder[1] - 13]; break; }
+    case 'f': footA = [T.peg[0] + 30, T.peg[1] - 18]; break;
+    case 'w': shoulder = [T.bar[0] - 12, T.bar[1] - 10]; head = [T.bar[0] - 2, T.bar[1] - 12]; break;
+    case 'e': footA = [hip[0] + 34, hip[1] - 12]; break;
+  }
+  const knee = (h, f, bend) => { const mx = (h[0] + f[0]) / 2, my = (h[1] + f[1]) / 2; const dx = f[0] - h[0], dy = f[1] - h[1], L = Math.hypot(dx, dy) || 1; return [mx + (-dy / L) * bend * -1 + (dx / L) * 0, my + (dx / L) * bend * -1]; };
+  const dark = 'rgba(0,0,0,0.25)';
+  // far limbs
+  line(c, [hip, knee(hip, footB, 10), footB], 7, '#2a3a6a'); line(c, [hip, knee(hip, footB, 10), footB], 7, dark);
+  line(c, [shoulder, knee(shoulder, handB, -6), handB], 5.5, col); line(c, [shoulder, knee(shoulder, handB, -6), handB], 5.5, dark);
+  // torso
+  line(c, [hip, shoulder], 11, col);
+  // near leg
+  line(c, [hip, knee(hip, footA, 10), footA], 7, '#2a3a6a');
+  c.fillStyle = '#222'; c.beginPath(); c.ellipse(footA[0] + 3, footA[1], 5, 3, 0, 0, TAU); c.fill();
+  // head + helmet
+  c.beginPath(); c.arc(head[0], head[1], 9, 0, TAU); c.fillStyle = skin; c.fill(); c.strokeStyle = '#222'; c.lineWidth = 2; c.stroke();
+  c.beginPath(); c.arc(head[0], head[1] - 1, 10, Math.PI * 0.95, Math.PI * 2.15); c.closePath(); c.fillStyle = v.accent; c.fill(); c.stroke();
+  c.fillStyle = '#222'; c.beginPath(); c.arc(head[0] + 4, head[1] + 1, 1.6, 0, TAU); c.fill();
+  // near arm
+  line(c, [shoulder, knee(shoulder, handA, -6), handA], 5.5, col);
+  c.fillStyle = skin; c.beginPath(); c.arc(handA[0], handA[1], 3.2, 0, TAU); c.fill();
+}
+
+function drawVehicle(c, v, angle, trick, spin, withRider = true) {
+  c.save();
+  c.rotate(-angle);
+  drawBody(c, v, spin);
+  if (withRider) drawRider(c, v, trick, t);
+  c.restore();
+}
+
+// ---------- Drawing: world ----------
+const CLOUDS = Array.from({ length: 8 }, (_, i) => ({ x: i * 260 + Math.random() * 120, y: 40 + Math.random() * 110, s: 0.7 + Math.random() * 0.7 }));
+function drawCloud(x, y, s) {
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(x, y, 22 * s, 0, TAU); ctx.arc(x + 25 * s, y - 10 * s, 28 * s, 0, TAU); ctx.arc(x + 55 * s, y, 22 * s, 0, TAU); ctx.rect(x, y, 55 * s, 22 * s); ctx.fill();
+}
+function hillY(wx, amp, freq, seed) { return Math.sin(wx * freq + seed) * amp + Math.sin(wx * freq * 2.3 + seed * 2) * amp * 0.4; }
+
+function drawWorld(camX) {
+  const ground = H * 0.74;
+  const g = ctx.createLinearGradient(0, 0, 0, ground);
+  g.addColorStop(0, '#3fb4ee'); g.addColorStop(1, '#bde9ff');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, ground);
+  // sun
+  ctx.fillStyle = '#ffe14a'; ctx.beginPath(); ctx.arc(W - 120, 90, 42, 0, TAU); ctx.fill();
+  // clouds
+  for (const cl of CLOUDS) { const cx = ((cl.x - camX * 0.08) % (W + 300) + W + 300) % (W + 300) - 150; drawCloud(cx, cl.y, cl.s); }
+  // far hills
+  for (const [par, amp, fr, seed, col, base] of [[0.15, 40, 0.004, 1, '#7fcf8a', ground - 70], [0.35, 26, 0.007, 4, '#58b866', ground - 30]]) {
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, ground);
+    for (let sx = 0; sx <= W + 10; sx += 10) ctx.lineTo(sx, base + hillY(sx + camX * par, amp, fr, seed));
+    ctx.lineTo(W, ground); ctx.closePath(); ctx.fill();
+  }
+  // trees / poles (parallax 0.6)
+  const tp = 0.6, spacing = 180;
+  const start = Math.floor((camX * tp) / spacing) - 1;
+  for (let i = start; i < start + W / spacing + 3; i++) {
+    const sx = i * spacing - camX * tp;
+    const r = mulberry32(i * 31 + 5)();
+    if (r < 0.55) {
+      ctx.fillStyle = '#7a4a24'; ctx.fillRect(sx - 5, ground - 50, 10, 50);
+      ctx.fillStyle = r < 0.3 ? '#2e9e44' : '#3cb553';
+      ctx.beginPath(); ctx.arc(sx, ground - 62, 26, 0, TAU); ctx.arc(sx - 16, ground - 48, 18, 0, TAU); ctx.arc(sx + 16, ground - 48, 18, 0, TAU); ctx.fill();
+    } else if (r < 0.75) {
+      ctx.fillStyle = '#888'; ctx.fillRect(sx - 3, ground - 110, 6, 110);
+      ctx.fillStyle = '#666'; ctx.fillRect(sx - 3, ground - 112, 26, 6);
+      ctx.fillStyle = '#ffe680'; ctx.fillRect(sx + 16, ground - 106, 8, 4);
+    } else {
+      ctx.fillStyle = '#c94'; ctx.fillRect(sx - 30, ground - 40, 60, 40);
+      ctx.fillStyle = '#a33'; ctx.beginPath(); ctx.moveTo(sx - 36, ground - 40); ctx.lineTo(sx, ground - 64); ctx.lineTo(sx + 36, ground - 40); ctx.fill();
+      ctx.fillStyle = '#bde9ff'; ctx.fillRect(sx - 20, ground - 30, 12, 12); ctx.fillStyle = '#5a3a1a'; ctx.fillRect(sx + 6, ground - 26, 12, 26);
+    }
+  }
+  // grass + road
+  ctx.fillStyle = '#4caf50'; ctx.fillRect(0, ground, W, 14);
+  ctx.fillStyle = '#555'; ctx.fillRect(0, ground + 14, W, H - ground);
+  ctx.fillStyle = '#444'; ctx.fillRect(0, ground + 14, W, 6);
+  ctx.fillStyle = '#fff';
+  const dash = 80, off = ((camX % dash) + dash) % dash;
+  for (let sx = -off; sx < W; sx += dash) ctx.fillRect(sx, ground + 62, 44, 7);
+  ctx.fillStyle = '#ddd'; ctx.fillRect(0, ground + 100, W, 4);
+  // distance signs every 100m
+  const signEvery = 100 * PX_PER_M;
+  const firstSign = Math.floor(camX / signEvery);
+  for (let i = firstSign; i < firstSign + W / signEvery + 2; i++) {
+    if (i <= 0) continue;
+    const sx = i * signEvery - camX + 260;
+    ctx.fillStyle = '#ddd'; ctx.fillRect(sx - 2, ground - 40, 4, 54);
+    rrect(ctx, sx - 28, ground - 62, 56, 26, 5, '#29b34a');
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 15px Arial'; ctx.textAlign = 'center'; ctx.fillText(i * 100 + 'm', sx, ground - 44);
+  }
+  // best distance flag
+  if (save.best > 0) {
+    const sx = save.best * PX_PER_M - camX + 260;
+    if (sx > -50 && sx < W + 50) {
+      ctx.fillStyle = '#222'; ctx.fillRect(sx - 2, ground - 70, 4, 84);
+      poly(ctx, [[sx + 2, ground - 70], [sx + 40, ground - 60], [sx + 2, ground - 50]], '#e8262b', '#222', 2);
+      ctx.fillStyle = '#222'; ctx.font = 'bold 12px Arial'; ctx.textAlign = 'center'; ctx.fillText('BEST', sx, ground - 74);
+    }
+  }
+  ctx.textAlign = 'left';
+  return ground + 36; // road surface y where wheels sit
+}
+
+function txt(s, x, y, size, col = '#fff', align = 'left', stroke = 4) {
+  ctx.font = `bold ${size}px "Arial Rounded MT Bold", "Trebuchet MS", Arial`; ctx.textAlign = align;
+  ctx.lineWidth = stroke; ctx.strokeStyle = '#222'; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); ctx.fillStyle = col; ctx.fillText(s, x, y);
+}
+
+function drawHUD() {
+  const dist = Math.floor(x / PX_PER_M);
+  txt(`${dist} m`, W / 2, 50, 44, '#fff', 'center', 6);
+  txt(`Best: ${save.best} m`, W / 2, 78, 18, '#ffe14a', 'center');
+  // coins
+  ctx.fillStyle = '#ffd21f'; ctx.beginPath(); ctx.arc(W - 30, 34, 14, 0, TAU); ctx.fill(); ctx.strokeStyle = '#222'; ctx.lineWidth = 3; ctx.stroke();
+  txt('$', W - 30, 40, 16, '#b8860b', 'center', 0);
+  txt(String(save.coins), W - 52, 44, 28, '#ffe14a', 'right');
+  txt(bike.name, 16, 34, 18, '#fff');
+  // wheelie meter
+  const mx = 70, my = H - 70, R = 46;
+  ctx.lineWidth = 12; ctx.lineCap = 'butt';
+  ctx.strokeStyle = '#2b2b2b'; ctx.beginPath(); ctx.arc(mx, my, R, Math.PI, Math.PI * 2); ctx.stroke();
+  const frac = a => Math.PI + (a / CRASH_ANGLE) * Math.PI;
+  const B = bike.balance;
+  ctx.strokeStyle = '#29b34a'; ctx.beginPath(); ctx.arc(mx, my, R, frac(B - 0.3), frac(B + 0.12)); ctx.stroke();
+  ctx.strokeStyle = '#e8262b'; ctx.beginPath(); ctx.arc(mx, my, R, frac(CRASH_ANGLE - 0.3), Math.PI * 2); ctx.stroke();
+  const na = frac(Math.min(ang, CRASH_ANGLE));
+  line(ctx, [[mx, my], [mx + Math.cos(na) * (R + 4), my + Math.sin(na) * (R + 4)]], 4, '#fff');
+  txt('WHEELIE', mx, my + 22, 14, '#fff', 'center', 3);
+  if (curWheelie > 1) txt(`${Math.floor(curWheelie)} m wheelie`, 140, H - 82, 20, '#7dff7a');
+  if (combo > 0) txt(`Combo: ${Math.floor(combo)}${comboTricks.size > 1 ? '  x' + (1 + (comboTricks.size - 1) * 0.5) : ''}`, 140, H - 56, 20, '#ffe14a');
+  if (activeTrick) txt(TRICKS[activeTrick].name, W / 2, H * 0.32, 32, '#7dff7a', 'center', 5);
+  if (ang > CRASH_ANGLE - 0.3 && state === 'ride' && Math.floor(t * 8) % 2) txt('TOO FAR BACK!', W / 2, H * 0.4, 30, '#ff5050', 'center', 5);
+  // popups
+  let py = H * 0.22;
+  for (const p of popups) {
+    ctx.globalAlpha = Math.min(1, p.life * 2);
+    txt(p.text, W / 2, py - (1.4 - p.life) * 30, p.big ? 28 : 22, p.col, 'center', 4);
+    py += 32; ctx.globalAlpha = 1;
+  }
+  if (state === 'ride' && x < 400) txt('Hold SPACE to wheelie!  A S D F W E = tricks', W / 2, H * 0.5, 20, '#fff', 'center');
+}
+
+function render() {
+  ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+  const camX = x;
+  const road = drawWorld(camX);
+  const bx = 260;
+  if (state === 'menu') {
+    // idle bike rolling for menu background
+    const v = VEHICLES[save.equipped] || VEHICLES[0];
+    ctx.save(); ctx.translate(bx, road - v.type.rR); drawVehicle(ctx, v, 0.6 + Math.sin(t * 2) * 0.15, null, -t * 10); ctx.restore();
+    x += 120 / 60;
+    return;
+  }
+  // particles (world-relative to bike)
+  for (const p of particles) { ctx.globalAlpha = Math.max(0, p.life * 1.5); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(bx + p.x, road + p.y, 4, 0, TAU); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(bx + bike.type.wb / 2, road + 2, bike.type.wb / 2 + 20, 5, 0, 0, TAU); ctx.fill();
+  const spin = -x / (bike.type.rR);
+  if (state === 'ride') {
+    ctx.save(); ctx.translate(bx, road - bike.type.rR); drawVehicle(ctx, bike, ang, activeTrick, spin); ctx.restore();
+  } else if (state === 'dead') {
+    ctx.save(); ctx.translate(bx + wreck.x, road - bike.type.rR); drawVehicle(ctx, bike, wreck.ang, null, spin, bike.type.kind === 'cab'); ctx.restore();
+    if (bike.type.kind !== 'cab') {
+      ctx.save(); ctx.translate(bx + rider.x, road + rider.y); ctx.rotate(rider.rot);
+      const skin = '#f2c79b';
+      line(ctx, [[0, 0], [0, -24]], 11, bike.rider);
+      line(ctx, [[0, 0], [-10, 16], [-6, 30]], 7, '#2a3a6a'); line(ctx, [[0, 0], [10, 16], [16, 28]], 7, '#2a3a6a');
+      line(ctx, [[0, -22], [-14, -10]], 5.5, bike.rider); line(ctx, [[0, -22], [16, -30]], 5.5, bike.rider);
+      ctx.beginPath(); ctx.arc(0, -36, 9, 0, TAU); ctx.fillStyle = skin; ctx.fill(); ctx.strokeStyle = '#222'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -37, 10, Math.PI * 0.95, Math.PI * 2.15); ctx.closePath(); ctx.fillStyle = bike.accent; ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    if (deadTimer < 1.2) txt('OUCH!', W / 2, H * 0.4, 50, '#ff5050', 'center', 6);
+  }
+  drawHUD();
+}
+
+// ---------- Garage ----------
+let garageOpen = false, page = 0;
+const PER_PAGE = 30;
+const grid = document.getElementById('grid');
+const typeFilter = document.getElementById('typeFilter');
+typeFilter.innerHTML = '<option value="">All types</option>' + TYPES.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+function filtered() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const tf = typeFilter.value, sf = document.getElementById('showFilter').value;
+  return VEHICLES.filter(v => (!q || v.name.toLowerCase().includes(q)) && (!tf || v.type.id === tf) &&
+    (sf === 'all' || (sf === 'owned' && ownedSet.has(v.id)) || (sf === 'afford' && !ownedSet.has(v.id) && v.price <= save.coins)));
+}
+function statBar(label, val) { return `<div class="stat"><span>${label}</span><div class="bar"><i style="width:${clamp(val, 0.05, 1) * 100}%"></i></div></div>`; }
+function renderGarage() {
+  document.getElementById('gCoins').textContent = `$ ${save.coins}`;
+  const list = filtered();
+  const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
+  page = clamp(page, 0, pages - 1);
+  document.getElementById('pageInfo').textContent = `Page ${page + 1} / ${pages}  ·  ${list.length} vehicles  ·  ${ownedSet.size} owned`;
+  grid.innerHTML = '';
+  for (const v of list.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE)) {
+    const owned = ownedSet.has(v.id), eq = save.equipped === v.id;
+    const card = document.createElement('div');
+    card.className = 'card' + (eq ? ' equipped' : '');
+    const rar = RARITY[v.rarity];
+    card.innerHTML = `<canvas width="340" height="200"></canvas>
+      <div class="nm">${v.name}</div>
+      <div class="tp">#${v.id + 1} · ${v.type.name} · <span class="rar" style="color:${rar.col}">${rar.name}${v.special ? ' ' + v.special.toUpperCase() : ''}</span></div>
+      ${statBar('Speed', v.speed / 750)}${statBar('Lift', (v.power - 4.5) / 2.2)}${statBar('Control', (v.control - 1.2) / 2.4)}`;
+    const b = document.createElement('button');
+    b.className = 'btn' + (eq ? ' gray' : owned ? ' blue' : v.price <= save.coins ? '' : ' gray');
+    b.textContent = eq ? 'RIDING' : owned ? 'EQUIP' : `BUY $${v.price}`;
+    b.onclick = () => {
+      if (eq) return;
+      if (owned) { save.equipped = v.id; persist(); renderGarage(); beep(700, 0.1); return; }
+      if (save.coins >= v.price) {
+        save.coins -= v.price; ownedSet.add(v.id); save.owned = [...ownedSet]; save.equipped = v.id; persist(); renderGarage();
+        beep(880, 0.1); setTimeout(() => beep(1320, 0.15), 90);
+      } else { beep(150, 0.2, 'sawtooth'); b.textContent = `Need $${v.price - save.coins} more`; }
+    };
+    card.appendChild(b);
+    grid.appendChild(card);
+    const c = card.querySelector('canvas').getContext('2d');
+    const T = v.type;
+    const span = T.wb + T.rR + T.rF + 70, tall = 110;
+    const sc = Math.min(300 / span, 160 / tall, 2.4);
+    c.setTransform(sc, 0, 0, sc, 170 - (T.wb / 2) * sc, 175);
+    c.fillStyle = '#7a7a7a'; c.fillRect(-400, 0, 900, 40);
+    c.translate(0, -T.rR);
+    c.save(); c.rotate(-0.35); drawBody(c, v, 0); drawRider(c, v, null, 0); c.restore();
+  }
+  grid.scrollTop = 0;
+}
+function openGarage() {
+  garageOpen = true; page = 0;
+  document.getElementById('crash').classList.remove('show');
+  document.getElementById('menu').classList.remove('show');
+  document.getElementById('garage').classList.add('show');
+  // jump to the page with the equipped vehicle when no filters
+  renderGarage();
+}
+function closeGarage() {
+  garageOpen = false;
+  document.getElementById('garage').classList.remove('show');
+  respawn();
+}
+document.getElementById('playBtn').onclick = startGame;
+document.getElementById('garageBtn').onclick = () => { initAudio(); openGarage(); };
+document.getElementById('garageBtn2').onclick = openGarage;
+document.getElementById('respawnBtn').onclick = respawn;
+document.getElementById('closeGarage').onclick = closeGarage;
+document.getElementById('prevPage').onclick = () => { page--; renderGarage(); };
+document.getElementById('nextPage').onclick = () => { page++; renderGarage(); };
+document.getElementById('search').oninput = () => { page = 0; renderGarage(); };
+typeFilter.onchange = () => { page = 0; renderGarage(); };
+document.getElementById('showFilter').onchange = () => { page = 0; renderGarage(); };
+
+// ---------- Loop ----------
+let last = performance.now();
+resetRun();
+function frame(now) {
+  const dt = Math.min(0.033, (now - last) / 1000); last = now;
+  if (!garageOpen) update(dt); else t += dt;
+  render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__wheelie = { VEHICLES, get state() { return state; }, get ang() { return ang; }, keys, save };
+})();
+</script>
+</body>
+</html>
