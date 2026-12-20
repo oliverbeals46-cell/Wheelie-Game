@@ -19,6 +19,9 @@
   .btn { display: inline-block; margin: 8px 6px 0; padding: 12px 26px; font: inherit; font-size: 22px; color: #fff; background: #29b34a; border: 4px solid #222; border-radius: 12px; box-shadow: 0 5px 0 #222; cursor: pointer; }
   .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #222; }
   .btn.orange { background: #ff8a00; } .btn.blue { background: #2c7be5; } .btn.gray { background: #888; } .btn.red { background: #e8262b; } .btn.purple { background: #8a3ad6; }
+  #pauseBtn { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); margin-left: 230px; z-index: 4; font: inherit; font-size: 15px; color: #fff; background: rgba(20,20,30,0.75); border: 3px solid #222; border-radius: 10px; padding: 6px 12px; cursor: pointer; display: none; }
+  #pauseBtn.show { display: block; }
+  @media (max-width: 700px) { #pauseBtn { margin-left: 0; left: auto; right: 10px; top: 52px; transform: none; } }
   .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
   .panel.wide { width: min(720px, 94vw); max-height: 88vh; overflow-y: auto; text-align: left; }
   .panel.wide h2 { text-align: center; } .panel.wide > .btn { display: block; margin: 12px auto 0; }
@@ -55,6 +58,8 @@
 </head>
 <body>
 <canvas id="game"></canvas>
+<button id="pauseBtn" title="Menu (Esc)">☰ MENU</button>
+<div id="pause" class="overlay"><div class="panel"><h2>PAUSED</h2><button class="btn" id="resumeBtn">RESUME</button><br><button class="btn blue" id="restartBtn">RESTART</button><button class="btn orange" id="pGarageBtn">GARAGE</button><br><button class="btn gray" id="pGearBtn">GEAR</button><button class="btn gray" id="pChBtn">CHALLENGES</button><br><button class="btn red" id="quitBtn">MAIN MENU</button></div></div>
 
 <div id="menu" class="overlay show">
   <div class="panel">
@@ -401,6 +406,8 @@ addEventListener('keydown', e => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) e.preventDefault();
   if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+  if (k === 'Escape') { if (state === 'ride' && !garageOpen) setPaused(!paused); return; }
+  if (paused) return;
   keys[k] = true; initAudio();
   if (k === ' ' && state === 'dead' && deadTimer > 0.6) respawn();
   if (k === 'r' && state === 'dead') respawn();
@@ -469,7 +476,7 @@ function bankCombo() {
 
 let busted = false;
 function crash() {
-  state = 'dead'; deadTimer = 0;
+  state = 'dead'; deadTimer = 0; popups = popups.filter(p => /BUSTED|pothole|Too far/.test(p.text));
   if (combo > 0) popup('Combo lost!', '#ff5050', true);
   combo = 0; comboTricks.clear();
   crashSound();
@@ -1709,6 +1716,14 @@ function drawSpriteVehicle(c, v, angle, sp, trick, spin, withRider) {
   // body (frame, plastics, battery/engine) on the suspension
   c.save(); c.translate(0, drop); c.rotate(pitch); c.scale(s * B.sx, s * B.sy);
   c.drawImage(sp.img, -sp.cx, -sp.cy); c.drawImage(tint, -sp.cx, -sp.cy);
+  // headlight (on the number plate under the bars) + tail/brake light (on the tip of the tail)
+  { const hl = [sp.bar[0] + 10 - sp.cx, sp.bar[1] + 30 - sp.cy], tl = [sp.tail[0] + 4 - sp.cx, sp.tail[1] + 3 - sp.cy];
+    const nightZ = ZONES[zoneAt(x / PX_PER_M)].night, braking = live && (keys['ArrowDown'] || keys['Shift']);
+    if (live && nightZ) { const g = c.createLinearGradient(hl[0], 0, hl[0] + 520, 0); g.addColorStop(0, 'rgba(255,245,200,0.5)'); g.addColorStop(1, 'rgba(255,245,200,0)');
+      c.fillStyle = g; c.beginPath(); c.moveTo(hl[0], hl[1] - 6); c.lineTo(hl[0] + 520, hl[1] - 60); c.lineTo(hl[0] + 520, hl[1] + 150); c.lineTo(hl[0], hl[1] + 6); c.closePath(); c.fill(); }
+    c.fillStyle = '#fffbe0'; c.beginPath(); c.arc(hl[0], hl[1], 6, 0, TAU); c.fill(); c.strokeStyle = '#333'; c.lineWidth = 1.5; c.stroke();
+    c.fillStyle = braking ? '#ff2020' : '#8a0f0f'; c.beginPath(); c.ellipse(tl[0], tl[1], 7, 4, 0, 0, TAU); c.fill();
+    if (braking) { c.fillStyle = 'rgba(255,30,30,0.3)'; c.beginPath(); c.arc(tl[0], tl[1], 22, 0, TAU); c.fill(); } }
   c.restore();
   // the rider (moves with the suspension, does every trick)
   if (withRider) {
@@ -1893,15 +1908,15 @@ function drawHUD() {
   if (curWheelie > 1) txt(`${Math.floor(curWheelie)} m wheelie`, 140, H - 82, 20, '#7dff7a');
   if (combo > 0) txt(`Combo: ${Math.floor(combo)}${comboTricks.size > 1 ? '  x' + (1 + (comboTricks.size - 1) * 0.5) : ''}`, 140, H - 56, 20, '#ffe14a');
   if (activeTrick) txt(TRICKS[activeTrick].name + '!', W / 2, H * 0.40, 34, '#7dff7a', 'center', 5);
-  if (((scraping && scrapeTime > 0.35) || ang > CRASH_ANGLE - 0.3) && state === 'ride' && Math.floor(t * 8) % 2) txt('TOO FAR BACK!', W / 2, H * 0.48, 30, '#ff5050', 'center', 5);
+  if (((scraping && scrapeTime > 0.35) || ang > CRASH_ANGLE - 0.3) && state === 'ride' && Math.floor(t * 8) % 2) txt('TOO FAR BACK!', W / 2, H * 0.24, 30, '#ff5050', 'center', 5);
   // popups
   let py = H * 0.30;
-  for (const p of popups.slice(-3)) {
+  for (const p of popups.slice(-2)) {
     ctx.globalAlpha = Math.min(1, p.life * 2);
     txt(p.text, W / 2, py - (1.4 - p.life) * 30, p.big ? 28 : 22, p.col, 'center', 4);
     py += 32; ctx.globalAlpha = 1;
   }
-  if (state === 'ride' && x < 400) txt('Hold SPACE to wheelie · B = auto balance · C = auto combo · → faster', W / 2, H * 0.5, 20, '#fff', 'center');
+  if (state === 'ride' && x < 400) txt('Hold SPACE to wheelie · B = auto balance · C = auto combo · → faster', W / 2, 104, 15, '#fff', 'center', 3);
 }
 
 let ZOOM = 2.6, BIKE_X = 300;
@@ -1939,11 +1954,11 @@ function render() {
   const spin = -x / (bike.type.rR);
   if (state === 'ride') {
     DRAWING_PLAYER = true; ctx.save(); ctx.translate(bx, road - bike.type.rR * Z); ctx.scale(Z, Z); drawVehicle(ctx, bike, ang, activeTrick, spin); ctx.restore(); DRAWING_PLAYER = false;
-    drawLights(road, Z);
+
   } else if (state === 'dead') {
     ctx.save(); ctx.translate(bx + wreck.x * Z, road - bike.type.rR * Z); ctx.scale(Z, Z); drawVehicle(ctx, bike, wreck.ang, null, spin, bike.type.kind === 'cab'); ctx.restore();
     if (bike.type.kind !== 'cab') { ctx.save(); ctx.translate(bx + rider.x * Z, road + rider.y * Z); ctx.scale(Z, Z); ctx.rotate(rider.rot); drawCrashedRider(ctx); ctx.restore(); }
-    if (deadTimer < 1.2) txt('OUCH!', W / 2, H * 0.3, 50, '#ff5050', 'center', 6);
+    if (deadTimer < 1.2) txt('OUCH!', W / 2, H * 0.48, 50, '#ff5050', 'center', 6);
   }
   drawHUD();
 }
@@ -2015,6 +2030,13 @@ function closeGarage() {
   respawn();
 }
 document.getElementById('playBtn').onclick = () => startGame('free');
+document.getElementById('pauseBtn').onclick = () => setPaused(true);
+document.getElementById('resumeBtn').onclick = () => setPaused(false);
+document.getElementById('restartBtn').onclick = () => { setPaused(false); respawn(); };
+document.getElementById('pGarageBtn').onclick = () => { setPaused(false); openGarage(); };
+document.getElementById('pGearBtn').onclick = () => { renderGear(); document.getElementById('gearShop').classList.add('show'); };
+document.getElementById('pChBtn').onclick = () => { renderChallenges(); document.getElementById('challenges').classList.add('show'); };
+document.getElementById('quitBtn').onclick = () => { setPaused(false); state = 'menu'; ai = []; document.getElementById('menu').classList.add('show'); };
 document.getElementById('rideoutBtn').onclick = () => startGame('rideout');
 document.getElementById('policeBtn').onclick = () => startGame('police');
 document.getElementById('obstacleBtn').onclick = () => startGame('obstacle');
@@ -2110,9 +2132,9 @@ let ai = [];
 function spawnRideOut() {
   ai = [];
   const pool = VEHICLES.filter(v => ['ebike', 'dirt', 'minimoto', 'sport'].includes(v.type.id) && v.id > 0);
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 7; i++) {
     const v = pool[Math.floor(Math.random() * pool.length)];
-    ai.push({ base: -160 + i * 95 + (i % 2 ? 0 : 30), v, x: (i - 3) * 50 + Math.random() * 40, lane: i % 2, ang: 0, angV: 0, target: 0, timer: Math.random() * 2, trick: null, name: AI_NAMES[i % AI_NAMES.length], drift: Math.random() * TAU, spin: 0 });
+    ai.push({ base: -240 + i * 150 + (i % 2 ? 0 : 50), v, x: (i - 3) * 50 + Math.random() * 40, lane: i % 2, ang: 0, angV: 0, target: 0, timer: Math.random() * 2, trick: null, name: AI_NAMES[i % AI_NAMES.length], drift: Math.random() * TAU, spin: 0 });
   }
 }
 function updateAI(dt) {
@@ -2132,14 +2154,16 @@ function updateAI(dt) {
   }
 }
 function drawAI(road, Z) {
-  const lanes = [[H * 0.80, 0.72], [H * 0.875, 0.85]];
+  const lanes = [[H * 0.735, 0.58], [H * 0.815, 0.7]];
   for (const lane of [0, 1]) for (const a of ai) {
     if (a.lane !== lane) continue;
     const [ry, sc] = lanes[lane], zz = Z * sc;
     const sx = BIKE_X + (a.x - x) * Z * 0.9;
     if (sx < -400 || sx > W + 400) continue;
     ctx.save(); ctx.translate(sx, ry - a.v.type.rR * zz); ctx.scale(zz, zz);
-    ctx.globalAlpha = 0.95; drawVehicle(ctx, a.v, a.ang, a.trick, a.spin); ctx.restore();
+    const keep = { ...RC }, sh = GEAR.shirt[(a.base / 95 + 3 | 0) % GEAR.shirt.length][1], so = GEAR.shorts[(a.name.length) % GEAR.shorts.length][1];
+    RC.shirt = sh; RC.shirtD = shadeHex(sh, 0.78); RC.shorts = so; RC.shortsD = shadeHex(so, 0.75); RC.glove = GEAR.gloves[a.name.length % GEAR.gloves.length][1];
+    drawVehicle(ctx, a.v, a.ang, a.trick, a.spin); Object.assign(RC, keep); ctx.restore();
     txt(a.name, sx + 40 * zz, ry - 150 * zz, 13, '#fff', 'center', 3);
   }
 }
@@ -2283,9 +2307,12 @@ function drawLights(road, Z) {
 // ---------- Loop ----------
 let last = performance.now();
 resetRun();
+let paused = false;
+function setPaused(v) { paused = v; document.getElementById('pause').classList.toggle('show', v); for (const k in keys) keys[k] = false; }
 function frame(now) {
   const dt = Math.min(0.033, (now - last) / 1000); last = now;
-  if (!garageOpen) update(dt); else t += dt;
+  if (!garageOpen && !paused) update(dt); else t += dt;
+  document.getElementById('pauseBtn').classList.toggle('show', state === 'ride' && !paused && !garageOpen);
   render();
   requestAnimationFrame(frame);
 }
